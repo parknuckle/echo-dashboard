@@ -437,7 +437,7 @@ body {
    FULLSCREEN BUTTON
    ========================================================== */
 #fullscreen-btn {
-    position: absolute;
+    position: fixed;
     top: 24px;
     right: 24px;
     z-index: 20;
@@ -454,6 +454,17 @@ body {
 
 #fullscreen-btn:hover {
     background: rgba(255, 255, 255, .14);
+}
+
+/* Seasonal: centered at the top, clear of the logo and clock. */
+body.layout-seasonal #fullscreen-btn {
+    top: calc(min(1vh, .62vw) * 2);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    background: rgba(14, 16, 22, .85);
+    border-color: rgba(255, 255, 255, .25);
+    white-space: nowrap;
 }
 
 /* ==========================================================
@@ -782,7 +793,7 @@ body.layout-seasonal .dashboard {
 
 .s-gear {
     color: #fff;
-    background: rgba(16, 18, 26, .40);
+    background: rgba(14, 16, 22, .80);
     border: 1px solid rgba(255, 255, 255, .2);
     border-radius: calc(var(--u) * 1.4);
     cursor: pointer;
@@ -810,19 +821,19 @@ body.layout-seasonal .dashboard {
 .s-hours   { grid-column: span 10; }
 .s-days    { grid-column: span 10; }
 
-/* Frosted glass: the photo shows through, blurred (same blur
-   strength as the Classic layout's panels). */
+/* Dark frosted glass: nearly solid, with a hint of the photo
+   showing through, blurred. */
 .s-card {
     display: flex;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
     border-radius: calc(var(--u) * 1.6);
-    background: rgba(16, 18, 26, .40);
+    background: rgba(14, 16, 22, .80);
     -webkit-backdrop-filter: blur(18px) saturate(130%);
     backdrop-filter: blur(18px) saturate(130%);
-    border: 1px solid rgba(255, 255, 255, .24);
-    box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(0, 0, 0, .22);
+    border: 1px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(0, 0, 0, .30);
     text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
 }
 
@@ -841,7 +852,7 @@ body.layout-seasonal .dashboard {
 /* Browsers without blur: more solid panels so text stays readable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .s-card {
-        background: rgba(16, 18, 26, .72);
+        background: rgba(14, 16, 22, .88);
     }
 }
 
@@ -923,8 +934,8 @@ body.layout-seasonal .dashboard {
 .s-allergy {
     padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6);
     border-radius: calc(var(--u) * 1.2);
-    background: rgba(8, 10, 16, .30);
-    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(0, 0, 0, .28);
+    border: 1px solid rgba(255, 255, 255, .10);
 }
 
 .s-stat {
@@ -1129,7 +1140,7 @@ body.layout-seasonal .dashboard {
 .s-gear-bottom {
     padding: calc(var(--u) * 1) calc(var(--u) * 2);
     border-radius: calc(var(--u) * 1.4);
-    background: rgba(16, 18, 26, .40);
+    background: rgba(14, 16, 22, .80);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
     border: 1px solid rgba(255, 255, 255, .2);
