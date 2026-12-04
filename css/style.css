@@ -630,3 +630,518 @@ body {
     }
 
 }
+
+/* ==========================================================
+   SETTINGS: LAYOUT CHOICE
+   ========================================================== */
+
+.layout-choice {
+    display: flex;
+    gap: 10px;
+}
+
+.layout-btn {
+    flex: 1;
+    padding: 14px 10px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.layout-btn.active {
+    background: rgba(70, 150, 255, .35);
+    border-color: rgba(120, 180, 255, .8);
+}
+
+/* ==========================================================
+   SEASONAL LAYOUT (js/seasonal.js)
+
+   Everything is sized in --u, which follows the screen, so
+   the same layout fits the Echo Show 8 (962x502) and larger
+   tablets. Each season sets its own colors below.
+   ========================================================== */
+
+body.layout-seasonal .dashboard {
+    display: none;
+}
+
+.seasonal[hidden] {
+    display: none;
+}
+
+.seasonal {
+    --u: min(1vh, 0.62vw);
+
+    /* Season colors (overridden per season below) */
+    --s-accent: #5fb2ff;
+    --s-head: linear-gradient(90deg, rgba(23, 54, 104, .95), rgba(18, 40, 80, .9));
+    --s-panel: rgba(8, 12, 22, .84);
+    --s-bg: linear-gradient(160deg, #0d1b33, #2b4e7e 45%, #1a2b45);
+    /* Background photo, e.g. url("../assets/seasons/fall.jpg"),
+       drawn over the color gradient once added. */
+    --s-photo: none;
+
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: calc(var(--u) * 1.6);
+    padding: calc(var(--u) * 2) calc(var(--u) * 2.4);
+    background-image: var(--s-photo), var(--s-bg);
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    overflow: hidden;
+}
+
+.season-fall {
+    --s-accent: #f0832f;
+    --s-head: linear-gradient(90deg, rgba(150, 62, 18, .95), rgba(110, 42, 14, .92));
+    --s-panel: rgba(14, 10, 8, .84);
+    --s-bg: linear-gradient(160deg, #2e0f06 0%, #7d2c0e 35%, #c2581b 58%, #3a1a0c 100%);
+}
+
+.season-winter {
+    --s-accent: #5fb2ff;
+    --s-head: linear-gradient(90deg, rgba(23, 54, 104, .95), rgba(18, 40, 80, .92));
+    --s-panel: rgba(8, 12, 22, .85);
+    --s-bg: linear-gradient(160deg, #0d1b33 0%, #2b4e7e 45%, #8fb3d9 75%, #1a2b45 100%);
+}
+
+.season-spring {
+    --s-accent: #84d97c;
+    --s-head: linear-gradient(90deg, rgba(40, 92, 52, .95), rgba(30, 70, 42, .92));
+    --s-panel: rgba(10, 18, 14, .82);
+    --s-bg: linear-gradient(160deg, #1f4d2e 0%, #5f9e5a 40%, #e9a3c5 70%, #28513a 100%);
+}
+
+.season-summer {
+    --s-accent: #ffc233;
+    --s-head: linear-gradient(90deg, rgba(20, 86, 140, .95), rgba(16, 66, 110, .92));
+    --s-panel: rgba(8, 16, 26, .82);
+    --s-bg: linear-gradient(160deg, #0f4f8c 0%, #3a8fd1 40%, #5fae4f 70%, #1d4d2c 100%);
+}
+
+/* ---------- Header ---------- */
+
+.s-header {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 3);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+.s-brand {
+    margin-right: auto;
+    padding: calc(var(--u) * .8) calc(var(--u) * 1.8);
+    border-radius: calc(var(--u) * 1.4);
+    background: rgba(0, 0, 0, .35);
+}
+
+.s-logo {
+    font-size: calc(var(--u) * 6);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.02em;
+}
+
+.s-logo span {
+    color: var(--s-accent);
+}
+
+.s-tagline {
+    margin-top: calc(var(--u) * .5);
+    font-size: calc(var(--u) * 1.3);
+    letter-spacing: .25em;
+    font-weight: 600;
+    opacity: .9;
+}
+
+.s-where {
+    text-align: right;
+}
+
+.s-location {
+    font-size: calc(var(--u) * 3.2);
+    font-weight: 700;
+}
+
+.s-date {
+    font-size: calc(var(--u) * 2.1);
+    opacity: .85;
+}
+
+.s-clock {
+    font-size: calc(var(--u) * 7.5);
+    font-weight: 800;
+    line-height: 1;
+    padding-left: calc(var(--u) * 3);
+    border-left: 1px solid rgba(255, 255, 255, .35);
+}
+
+#s-clock-ampm {
+    font-size: .55em;
+}
+
+.s-gear {
+    color: #fff;
+    background: rgba(0, 0, 0, .45);
+    border: 1px solid rgba(255, 255, 255, .15);
+    border-radius: calc(var(--u) * 1.4);
+    cursor: pointer;
+}
+
+.s-gear-top {
+    display: none;
+    font-size: calc(var(--u) * 3.5);
+    padding: calc(var(--u) * .6) calc(var(--u) * 1.2);
+}
+
+/* ---------- Panel grid ---------- */
+
+.s-grid {
+    display: grid;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: calc(var(--u) * 1.6);
+    min-height: 0;
+}
+
+.s-now     { grid-column: span 5; }
+.s-season  { grid-column: span 9; }
+.s-details { grid-column: span 6; }
+.s-hours   { grid-column: span 10; }
+.s-days    { grid-column: span 10; }
+
+.s-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: calc(var(--u) * 1.6);
+    background: var(--s-panel);
+    border: 1px solid rgba(255, 255, 255, .10);
+    box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(0, 0, 0, .35);
+}
+
+.s-card h3 {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1);
+    margin: 0;
+    padding: calc(var(--u) * 1.1) calc(var(--u) * 2);
+    font-size: calc(var(--u) * 2.3);
+    font-weight: 700;
+    letter-spacing: .06em;
+    background: var(--s-head);
+    white-space: nowrap;
+}
+
+.s-body {
+    flex: 1;
+    min-height: 0;
+    padding: calc(var(--u) * 1.4) calc(var(--u) * 2);
+}
+
+/* ---------- Right now ---------- */
+
+.s-now .s-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.s-now-main {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.5);
+}
+
+.s-now-icon {
+    font-size: calc(var(--u) * 8.5);
+    line-height: 1;
+}
+
+.s-now-temp {
+    font-size: calc(var(--u) * 12.5);
+    font-weight: 800;
+    line-height: 1;
+}
+
+.s-now-cond {
+    font-size: calc(var(--u) * 3.4);
+    font-weight: 700;
+}
+
+.s-now-feels {
+    font-size: calc(var(--u) * 2.3);
+    opacity: .8;
+}
+
+.s-now-hilo {
+    display: flex;
+    gap: calc(var(--u) * 3);
+    padding-top: calc(var(--u) * 1);
+    border-top: 1px solid rgba(255, 255, 255, .15);
+    font-size: calc(var(--u) * 2.5);
+    opacity: .85;
+}
+
+.s-now-hilo b {
+    color: #fff;
+}
+
+/* ---------- Seasonal conditions ---------- */
+
+.s-badge {
+    margin-left: auto;
+    padding: calc(var(--u) * .3) calc(var(--u) * 1.4);
+    border: 1px solid var(--s-accent);
+    border-radius: 999px;
+    font-size: calc(var(--u) * 1.8);
+    color: #fff;
+    background: rgba(0, 0, 0, .25);
+}
+
+.s-season-body {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: calc(var(--u) * 2.2);
+}
+
+.s-stat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.s-stat-label {
+    font-size: calc(var(--u) * 2.3);
+    opacity: .9;
+}
+
+.s-stat-value {
+    font-size: calc(var(--u) * 5.6);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--s-accent);
+}
+
+.s-stat-track {
+    height: calc(var(--u) * 1);
+    margin: calc(var(--u) * .9) 0 calc(var(--u) * 1.2);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .15);
+    overflow: hidden;
+}
+
+.s-stat-bar {
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffd34d, var(--s-accent));
+    transition: width .6s ease;
+}
+
+.s-stat-rows {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    min-height: 0;
+}
+
+.s-stat-row {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(var(--u) * 1);
+    font-size: calc(var(--u) * 2.1);
+    padding: calc(var(--u) * .35) 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .10);
+}
+
+.s-stat-row span:last-child {
+    font-weight: 600;
+    text-align: right;
+}
+
+.s-soon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * .9);
+    text-align: center;
+    padding-left: calc(var(--u) * 2);
+    border-left: 1px solid rgba(255, 255, 255, .15);
+}
+
+.s-soon-icon {
+    font-size: calc(var(--u) * 5);
+    line-height: 1;
+}
+
+.s-soon-title {
+    font-size: calc(var(--u) * 2.5);
+    font-weight: 700;
+}
+
+.s-soon-badge {
+    padding: calc(var(--u) * .4) calc(var(--u) * 1.4);
+    border-radius: 999px;
+    font-size: calc(var(--u) * 1.7);
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: #111;
+    background: var(--s-accent);
+}
+
+.s-soon-text {
+    font-size: calc(var(--u) * 1.9);
+    opacity: .75;
+}
+
+/* ---------- Details ---------- */
+
+.s-details .s-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.s-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: calc(var(--u) * 1);
+    font-size: calc(var(--u) * 2.3);
+    padding: calc(var(--u) * .3) 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .10);
+}
+
+.s-detail:last-child {
+    border-bottom: 0;
+}
+
+.s-detail b {
+    white-space: nowrap;
+}
+
+.s-detail small {
+    font-size: .8em;
+    font-weight: 500;
+    opacity: .8;
+}
+
+/* ---------- Next 7 hours / 7 days ---------- */
+
+.s-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: calc(var(--u) * 1) calc(var(--u) * .6);
+}
+
+.s-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    min-width: 0;
+    text-align: center;
+    border-left: 1px solid rgba(255, 255, 255, .08);
+}
+
+.s-cell:first-child {
+    border-left: 0;
+}
+
+.s-cell-top {
+    font-size: calc(var(--u) * 2.1);
+    opacity: .9;
+    white-space: nowrap;
+}
+
+.s-cell-icon {
+    font-size: calc(var(--u) * 4.4);
+    line-height: 1.1;
+}
+
+.s-cell-main {
+    font-size: calc(var(--u) * 3.2);
+    font-weight: 800;
+}
+
+.s-cell-bottom {
+    font-size: calc(var(--u) * 2.2);
+}
+
+.s-pop {
+    color: #6fc3ff;
+}
+
+.s-low {
+    opacity: .7;
+}
+
+/* ---------- Footer ---------- */
+
+.s-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.s-message,
+.s-gear-bottom {
+    padding: calc(var(--u) * 1) calc(var(--u) * 2);
+    border-radius: calc(var(--u) * 1.4);
+    background: rgba(0, 0, 0, .45);
+    font-size: calc(var(--u) * 2.1);
+}
+
+.s-gear-bottom span {
+    margin-left: calc(var(--u) * .6);
+}
+
+/* ---------- Short screens (Echo Show 8: 962x502) ----------
+   Drop the footer to give the panels room; the gear moves
+   to the header. */
+
+@media (max-height: 600px) and (orientation: landscape) {
+    .s-footer {
+        display: none;
+    }
+    .s-gear-top {
+        display: block;
+    }
+    .seasonal {
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: calc(var(--u) * 1.4);
+        padding: calc(var(--u) * 1.6) calc(var(--u) * 2);
+    }
+}
+
+/* ---------- Portrait tablets ---------- */
+
+@media (orientation: portrait) {
+    .seasonal {
+        --u: min(0.72vh, 1.1vw);
+    }
+    .s-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .s-now     { grid-column: span 1; }
+    .s-details { grid-column: span 1; }
+    .s-season  { grid-column: span 2; order: 3; }
+    .s-hours   { grid-column: span 2; order: 4; }
+    .s-days    { grid-column: span 2; order: 5; }
+    .s-header {
+        flex-wrap: wrap;
+    }
+}

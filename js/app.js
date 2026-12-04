@@ -543,6 +543,15 @@ async function loadWeather() {
         document.getElementById("sunrise").textContent =
             "🌅 Sunrise " + data.sunrise;
 
+        // Seasonal layout (also kept up to date while hidden, so
+        // switching layouts shows current weather right away).
+        if (window.SkySeasonal) {
+            const uv = await window.SkyWeather.getUV(userSettings.location);
+            window.SkySeasonal.update(
+                data, uv, userSettings.location.name || CONFIG.city
+            );
+        }
+
     }
 
     catch (error) {
@@ -618,6 +627,9 @@ function fadeForecast(data) {
 // RADAR
 // ==========================================================
 function loadRadar() {
+
+    // The Seasonal layout has no radar.
+    if (currentLayout() === "seasonal") return;
 
     const latitude =
         userSettings.location.latitude ?? CONFIG.latitude;
@@ -823,6 +835,64 @@ if (changeLocationBtn) {
 }
 
 // ==========================================================
+// LAYOUT (Settings → Layout): "classic" or "seasonal"
+// ==========================================================
+
+function currentLayout() {
+    return userSettings.dashboard && userSettings.dashboard.layout === "seasonal"
+        ? "seasonal"
+        : "classic";
+}
+
+function applyLayout() {
+
+    const layout = currentLayout();
+    const seasonal = layout === "seasonal";
+
+    document.body.classList.toggle("layout-seasonal", seasonal);
+
+    const seasonalEl = document.getElementById("seasonal");
+    if (seasonalEl) seasonalEl.hidden = !seasonal;
+
+    // Highlight the chosen button in Settings.
+    document.querySelectorAll(".layout-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.layout === layout);
+    });
+
+    // The Seasonal layout has no radar: don't load it there,
+    // which saves the Echo some work. Load it again for Classic.
+    const radarFrame = document.getElementById("radarFrame");
+    if (radarFrame) {
+        if (seasonal) {
+            radarFrame.removeAttribute("src");
+        } else if (userSettings.onboardingComplete) {
+            loadRadar();
+        }
+    }
+
+    if (seasonal && window.SkySeasonal) {
+        window.SkySeasonal.applySeason();
+        window.SkySeasonal.tick();
+    }
+}
+
+document.querySelectorAll(".layout-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        userSettings.dashboard = userSettings.dashboard || {};
+        userSettings.dashboard.layout = btn.dataset.layout;
+        saveSettings();
+        applyLayout();
+    });
+});
+
+// The Seasonal layout's gear buttons open the same Settings.
+document.querySelectorAll(".s-gear").forEach(btn => {
+    btn.addEventListener("click", () => {
+        if (settingsOverlay) settingsOverlay.style.display = "flex";
+    });
+});
+
+// ==========================================================
 // FULLSCREEN
 // ==========================================================
 
@@ -949,12 +1019,19 @@ if (zipSearchButton) {
 
 function startDashboard() {
 
+    applyLayout();
+
     updateClock();
-    setInterval(updateClock, 1000);
+    setInterval(() => {
+        updateClock();
+        if (window.SkySeasonal && currentLayout() === "seasonal") {
+            window.SkySeasonal.tick();
+        }
+    }, 1000);
 
     updateLocationDisplay();
     loadWeather();
-    loadRadar();
+    if (currentLayout() === "classic") loadRadar();
     setInterval(loadWeather, 10 * 60 * 1000);
 
     setInterval(rotateHeader, 45000);
