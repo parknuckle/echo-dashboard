@@ -86,6 +86,11 @@ let pendingLocation = null;
 // onboarding or Settings → Change Location.
 let locationScreenMode = "onboarding";
 
+// Increases with every location search. A slow answer from
+// an older search is ignored so it can't overwrite a newer
+// choice (for example, a ZIP typed while waiting).
+let locationRequestId = 0;
+
 // ==========================================================
 // UTILITY FUNCTIONS
 // ==========================================================
@@ -207,36 +212,91 @@ function enableContinueButton() {
 
 }
 
+// BigDataCloud free client-side lookup.
+// With coordinates: turns them into a town name.
+// Without coordinates: estimates the location from the
+// internet connection (used when the device can't say).
+const PLACE_LOOKUP_URL =
+    "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en";
+
+// Builds "Corning, NY" from a BigDataCloud answer.
+function placeNameFrom(data) {
+
+    const town = data.city || data.locality || "";
+
+    // principalSubdivisionCode looks like "US-NY".
+    const region =
+        data.countryCode === "US" && data.principalSubdivisionCode
+            ? data.principalSubdivisionCode.replace("US-", "")
+            : data.countryCode || "";
+
+    if (town && region) return `${town}, ${region}`;
+
+    return town || region || "";
+
+}
+
 function geolocateUser() {
 
     const status = document.getElementById("location-status");
 
     if (!status) return;
 
-    if (!navigator.geolocation) {
-        status.textContent =
-            "Location is not supported by this browser.";
-        return;
-    }
+    const requestId = ++locationRequestId;
 
     status.textContent = "Finding your location...";
 
+    // No browser location support: go straight to the
+    // internet-based estimate.
+    if (!navigator.geolocation) {
+        findApproximateLocation(status, requestId);
+        return;
+    }
+
     navigator.geolocation.getCurrentPosition(
 
-        function(position) {
+        async function(position) {
+
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+
+            // Look up the town name. If that fails, the
+            // coordinates still work for weather and radar.
+            let name = "";
+
+            try {
+
+                const response = await fetch(
+                    `${PLACE_LOOKUP_URL}&latitude=${latitude}&longitude=${longitude}`
+                );
+
+                if (response.ok) {
+                    name = placeNameFrom(await response.json());
+                }
+
+            }
+
+            catch (error) {
+
+                console.error("Place name lookup failed:", error);
+
+            }
+
+            // A newer search started while we waited.
+            if (requestId !== locationRequestId) return;
 
             // Stage the location. The active saved
             // location is not changed until Continue.
             pendingLocation = {
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-                name: "Current Location",
+                latitude: latitude,
+                longitude: longitude,
+                name: name || "Current Location",
                 // Geolocation is not ZIP-based; clear
                 // any stale ZIP.
                 zip: ""
             };
 
-            status.textContent = "📍 Location found";
+            status.textContent = `📍 ${pendingLocation.name}`;
             enableContinueButton();
 
         },
@@ -248,12 +308,74 @@ function geolocateUser() {
                 error
             );
 
-            status.textContent =
-                "Unable to access your location. Try entering your ZIP code.";
+            if (requestId !== locationRequestId) return;
 
+            // Common on Echo Show: the device can't give a
+            // location. Estimate it from the connection.
+            findApproximateLocation(status, requestId);
+
+        },
+
+        {
+            // Never wait forever.
+            timeout: 10000,
+            // A location from the last 10 minutes is fine.
+            maximumAge: 10 * 60 * 1000
         }
 
     );
+
+}
+
+// Estimates the location from the internet connection.
+// Accurate to roughly the nearest town, so the user is
+// told it's approximate and can still enter a ZIP.
+async function findApproximateLocation(status, requestId) {
+
+    try {
+
+        const response = await fetch(PLACE_LOOKUP_URL);
+
+        if (!response.ok) {
+            throw new Error("Approximate location request failed: " + response.status);
+        }
+
+        const data = await response.json();
+
+        if (requestId !== locationRequestId) return;
+
+        const latitude = Number(data.latitude);
+        const longitude = Number(data.longitude);
+        const name = placeNameFrom(data);
+
+        if (!name || !isFinite(latitude) || !isFinite(longitude)) {
+            throw new Error("Approximate location was incomplete.");
+        }
+
+        pendingLocation = {
+            latitude: latitude,
+            longitude: longitude,
+            name: name,
+            zip: ""
+        };
+
+        status.textContent =
+            `📍 Near ${name}. Or enter your ZIP to be exact.`;
+
+        enableContinueButton();
+
+    }
+
+    catch (error) {
+
+        console.error("Approximate location failed:", error);
+
+        if (requestId !== locationRequestId) return;
+
+        status.textContent =
+            "Unable to find your location. Please enter your ZIP code.";
+
+    }
 
 }
 
@@ -271,6 +393,9 @@ async function lookupZip() {
         return;
     }
 
+    // Cancel any location search still waiting.
+    const requestId = ++locationRequestId;
+
     status.textContent = "Searching...";
 
     try {
@@ -285,6 +410,9 @@ async function lookupZip() {
 
         const data = await response.json();
         const place = data.places[0];
+
+        // A newer search started while we waited.
+        if (requestId !== locationRequestId) return;
 
         // Stage the location. The active saved
         // location is not changed until Continue.
@@ -305,6 +433,8 @@ async function lookupZip() {
     catch (error) {
 
         console.error("ZIP lookup failed:", error);
+
+        if (requestId !== locationRequestId) return;
 
         status.textContent =
             "ZIP code not found. Please try again.";
@@ -738,6 +868,9 @@ function openLocationScreen(mode) {
 
     locationScreenMode = mode;
     pendingLocation = null;
+
+    // Ignore any search still running from last time.
+    locationRequestId++;
 
     const status = document.getElementById("location-status");
     const zipInput = document.getElementById("zip-input");
