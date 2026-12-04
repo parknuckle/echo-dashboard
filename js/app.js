@@ -479,6 +479,12 @@ async function loadWeather() {
 
         const response = await fetch(url);
 
+        // On a bad answer, stop here and keep the last good
+        // numbers on screen. The next refresh tries again.
+        if (!response.ok) {
+            throw new Error("Weather request failed: " + response.status);
+        }
+
         const data = await response.json();
 
         // Find the current hour in the API data.
@@ -680,190 +686,8 @@ function loadRadar() {
 
     }
 
-    // ------------------------------------------------------
-    // MapLibre / LibreWXR radar (inactive until #radarMap
-    // is restored in index.html).
-    // ------------------------------------------------------
-    const radarMapElement =
-        document.getElementById("radarMap");
-
-    if (!radarMapElement) return;
-
-    // Clean up an existing radar map/timer
-    if (window.skyPanelRadarTimer) {
-        clearInterval(window.skyPanelRadarTimer);
-        window.skyPanelRadarTimer = null;
-    }
-
-    if (window.skyPanelRadarMap) {
-        window.skyPanelRadarMap.remove();
-        window.skyPanelRadarMap = null;
-    }
-
-    const map =
-        new maplibregl.Map({
-            container: "radarMap",
-            style: "https://tiles.openfreemap.org/styles/dark",
-            center: [longitude, latitude],
-            zoom: 8
-        });
-
-    window.skyPanelRadarMap = map;
-
-    map.addControl(
-        new maplibregl.NavigationControl(),
-        "top-right"
-    );
-
-    map.on("load", async () => {
-
-        try {
-
-            // Get the actual radar frames currently available
-            // from LibreWXR instead of constructing timestamps.
-            const response =
-                await fetch(
-                    "https://api.librewxr.net/public/weather-maps.json"
-                );
-
-            if (!response.ok) {
-                throw new Error(
-                    "LibreWXR metadata request failed: " +
-                    response.status
-                );
-            }
-
-            const data = await response.json();
-
-            const radarFrames =
-                data?.radar?.past || [];
-
-            if (!radarFrames.length) {
-                throw new Error(
-                    "LibreWXR returned no radar frames."
-                );
-            }
-
-            // Use the most recent 13 available frames.
-            const frames =
-                radarFrames.slice(-13);
-
-          function radarTileUrl(frame) {
-
-    return (
-        "https://api.librewxr.net" +
-        frame.path +
-        "/512/{z}/{x}/{y}/10/1_1.png"
-    );
-}
-
-            map.addSource("librewxr-radar", {
-                type: "raster",
-                tiles: [
-                    radarTileUrl(frames[frames.length - 1])
-                ],
-                tileSize: 512
-            });
-
-            map.addLayer({
-                id: "librewxr-radar-layer",
-                type: "raster",
-                source: "librewxr-radar",
-                paint: {
-                    "raster-opacity": 0.9
-                }
-            });
-
-            // Make city/place labels easier to see
-            map.getStyle().layers.forEach(layer => {
-
-                if (
-                    layer.type === "symbol" &&
-                    layer.layout &&
-                    layer.layout["text-field"] &&
-                    /place/i.test(layer.id)
-                ) {
-
-                    map.setPaintProperty(
-                        layer.id,
-                        "text-color",
-                        "#f4f7fb"
-                    );
-
-                    map.setPaintProperty(
-                        layer.id,
-                        "text-halo-color",
-                        "#111111"
-                    );
-
-                    map.setPaintProperty(
-                        layer.id,
-                        "text-halo-width",
-                        1.1
-                    );
-
-                }
-
-            });
-
-            // Make map lines more visible
-            map.getStyle().layers.forEach(layer => {
-
-                if (
-                    layer.type === "line" &&
-                    layer.paint &&
-                    map.getPaintProperty(
-                        layer.id,
-                        "line-opacity"
-                    ) !== undefined
-                ) {
-
-                    map.setPaintProperty(
-                        layer.id,
-                        "line-opacity",
-                        0.96
-                    );
-
-                }
-
-            });
-
-            let frameIndex = frames.length - 1;
-
-            // Animate through the available radar frames.
-            window.skyPanelRadarTimer =
-                setInterval(() => {
-
-                    frameIndex =
-                        (frameIndex + 1) % frames.length;
-
-                    map.getSource(
-                        "librewxr-radar"
-                    ).setTiles([
-                        radarTileUrl(
-                            frames[frameIndex]
-                        )
-                    ]);
-
-                }, 1600);
-
-            console.log(
-                "LibreWXR radar loaded:",
-                frames.length,
-                "frames"
-            );
-
-        }
-        catch (error) {
-
-            console.error(
-                "LibreWXR radar failed:",
-                error
-            );
-
-        }
-
-    });
+    // The radar is the RainViewer iframe for now. A self-built
+    // radar is being developed separately in SkyPanel Radar Lab.
 
 }
 
