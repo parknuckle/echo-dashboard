@@ -972,48 +972,37 @@ body.layout-seasonal .dashboard {
 
 .s-allergy {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    gap: calc(var(--u) * 1.6);
+    gap: calc(var(--u) * .8);
     min-width: 0;
+    min-height: 0;
     padding-left: calc(var(--u) * 2);
     border-left: 1px solid rgba(255, 255, 255, .15);
     color: inherit;
     text-decoration: none;
+    text-align: center;
 }
 
 .s-allergy[href] {
     cursor: pointer;
 }
 
-.s-allergy-text {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--u) * .5);
-    min-width: 0;
-}
-
 .s-allergy-title {
     font-size: calc(var(--u) * 2.4);
     font-weight: 700;
+    white-space: nowrap;
 }
 
-.s-allergy-scan {
-    font-size: calc(var(--u) * 1.9);
-    opacity: .85;
+.s-allergy-by {
+    font-size: calc(var(--u) * 2);
+    opacity: .9;
+    white-space: nowrap;
 }
 
-.s-allergy-site {
-    font-size: calc(var(--u) * 2.1);
-}
-
-.s-allergy-site b {
+.s-allergy-by b {
     color: var(--s-accent);
-}
-
-.s-allergy-zip {
-    font-size: calc(var(--u) * 1.7);
-    opacity: .6;
 }
 
 /* White square so phone cameras read the code reliably. */
@@ -1021,6 +1010,9 @@ body.layout-seasonal .dashboard {
     flex: none;
     width: calc(var(--u) * 18);
     height: calc(var(--u) * 18);
+    max-height: 100%;
+    max-width: 100%;
+    aspect-ratio: 1;
     padding: calc(var(--u) * .4);
     border-radius: calc(var(--u) * 1);
     background: #fff;
