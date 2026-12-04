@@ -221,16 +221,15 @@ async function updateAllergy(place) {
         : "https://www.pollen.com/";
 
     const card = $("s-allergy");
-    $("s-allergy-zip").textContent = zip ? "ZIP " + zip : "";
 
     // On the Echo, opening a link would leave SkyPanel, so it's
     // scan-only there. Tablets and computers can also tap.
     if (isEcho) {
         card.removeAttribute("href");
-        $("s-allergy-scan").textContent = "Scan for today's pollen";
+        $("s-allergy-scan").textContent = "Scan";
     } else {
         card.href = url;
-        $("s-allergy-scan").textContent = "Scan or tap for today's pollen";
+        $("s-allergy-scan").textContent = "Scan or tap";
     }
 
     // QR code, drawn on the device (js/vendor/qrcode.js).
