@@ -523,7 +523,9 @@ async function getUV(place) {
         const rows = await getJson(
             "https://data.epa.gov/efservice/getEnvirofactsUVDAILY/" + path + "/JSON"
         );
-        const value = rows && rows.length ? Number(rows[0].UV_VALUE) : null;
+        // Daily rows call it UV_INDEX (hourly rows: UV_VALUE).
+        const row = rows && rows.length ? rows[0] : null;
+        const value = row ? Number(row.UV_INDEX !== undefined ? row.UV_INDEX : row.UV_VALUE) : null;
         uvCache = { key: path, at: Date.now(), value: isNaN(value) ? null : value };
         return uvCache.value;
     } catch (e) {

@@ -118,7 +118,8 @@ function seasonalStat(season, data, uv) {
     if (season === "summer") {
         const feels = c.feelsLike !== null ? c.feelsLike : c.temp;
         return {
-            label: "Heat Index",
+            // Heat index only means something at 80°F and up.
+            label: c.temp !== null && c.temp >= 80 ? "Heat Index" : "Feels Like",
             value: deg(feels),
             level: Math.min(Math.max((feels - 70) / 40, 0.05), 1),
             rows: [
@@ -133,7 +134,8 @@ function seasonalStat(season, data, uv) {
     if (season === "winter") {
         const feels = c.feelsLike !== null ? c.feelsLike : c.temp;
         return {
-            label: "Wind Chill",
+            // Wind chill only applies at 50°F or below with some wind.
+            label: c.temp !== null && c.temp <= 50 && c.wind > 3 ? "Wind Chill" : "Feels Like",
             value: deg(feels),
             level: Math.min(Math.max((40 - feels) / 50, 0.05), 1),
             rows: [
