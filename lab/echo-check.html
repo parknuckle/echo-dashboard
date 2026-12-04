@@ -271,6 +271,13 @@ function runAnimationTest(scans) {
 
     const startTest = performance.now();
 
+    // Browsers slow down pages that aren't on screen, which would
+    // make the smoothness numbers meaningless.
+    let wasHidden = document.hidden;
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) wasHidden = true;
+    });
+
     const timer = setInterval(() => {
 
         const now = performance.now();
@@ -291,16 +298,27 @@ function runAnimationTest(scans) {
         if (now - startTest >= TEST_SECONDS * 1000) {
             clearInterval(timer);
             measuring = false;
-            finish(ticks, lateTicks, rafCount / TEST_SECONDS, worstGap);
+            finish(ticks, lateTicks, rafCount / TEST_SECONDS, worstGap, wasHidden);
         }
 
     }, STEP_MS);
 }
 
-function finish(ticks, lateTicks, fps, worstGap) {
+function finish(ticks, lateTicks, fps, worstGap, wasHidden) {
+
+    setRow("late", "Late radar steps", lateTicks + " of " + ticks);
+
+    if (wasHidden) {
+        setRow("fps", "Smoothness", "not measured (screen hidden)");
+        verdictEl.textContent =
+            lateTicks <= ticks * 0.1
+                ? "✅ Radar works. The page wasn't on screen for the whole test, so smoothness wasn't measured. Reload with the page showing to measure it."
+                : "⚠️ Radar loaded, but the page wasn't on screen during the test. Reload with the page showing.";
+        console.log("Echo check results", results);
+        return;
+    }
 
     setRow("fps", "Smoothness (frames/sec)", Math.round(fps) + " fps");
-    setRow("late", "Late radar steps", lateTicks + " of " + ticks);
     setRow("jank", "Longest freeze", Math.round(worstGap) + " ms");
 
     if (performance.memory) {
