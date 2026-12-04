@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SkyPanel Echo Check</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -428,14 +427,40 @@ function finish(ticks, lateTicks, fps, worstGap, wasHidden) {
     console.log("Echo check results", results);
 }
 
-// Start when the map library has loaded (or the page finishes).
-window.addEventListener("load", startMapTest);
+// ---------- Load the map library (hosted on skypanel.net) ----------
+// Loaded AFTER the test code has started, so a slow or failed
+// download can't stop the page from reporting what happened.
+const LIB = "vendor/maplibre-gl-5.24.1/";
 
-function mapLibraryFailed() {
-    setRow("maplib", "Map library", "❌ couldn't download");
-    fail("The map library couldn't be downloaded on this device.");
+function mapLibraryFailed(reason) {
+    if (started) return;
+    started = true;
+    setRow("maplib", "Map library", "❌ " + reason);
+    fail("The map library couldn't be downloaded: " + reason + ".");
 }
+
+setStage("downloading map library");
+const libStart = performance.now();
+
+const css = document.createElement("link");
+css.rel = "stylesheet";
+css.href = LIB + "maplibre-gl.css";
+document.head.appendChild(css);
+
+const lib = document.createElement("script");
+lib.src = LIB + "maplibre-gl.js";
+lib.onload = () => {
+    setRow("libdl", "Map library download",
+        "✅ " + ((performance.now() - libStart) / 1000).toFixed(1) + " s");
+    startMapTest();
+};
+lib.onerror = () => mapLibraryFailed("download error");
+document.body.appendChild(lib);
+
+setTimeout(() => {
+    if (typeof maplibregl === "undefined") mapLibraryFailed("still not downloaded after 45 s");
+}, 45000);
 </script>
-<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" onload="startMapTest()" onerror="mapLibraryFailed()"></script>
+
 </body>
 </html>
