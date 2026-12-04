@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyPanel Echo Check</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        background: #0b1220;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        height: 100vh;
+        display: flex;
+        gap: 14px;
+        padding: 14px;
+        overflow: hidden;
+    }
+    #results {
+        width: 46%;
+        background: rgba(30, 48, 74, .72);
+        border: 1px solid rgba(255, 255, 255, .08);
+        border-radius: 20px;
+        padding: 18px 22px;
+        overflow-y: auto;
+    }
+    h1 { font-size: 24px; margin-bottom: 4px; }
+    .sub { color: #9fb3c8; font-size: 15px; margin-bottom: 12px; }
+    .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 19px;
+        padding: 7px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, .06);
+    }
+    .row span:last-child { text-align: right; color: #d7e7f6; }
+    #verdict {
+        margin-top: 14px;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+    #mapWrap {
+        flex: 1;
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #162133;
+    }
+    #map { position: absolute; inset: 0; }
+    #frameLabel {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        z-index: 5;
+        background: rgba(11, 18, 32, .8);
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 17px;
+    }
+    #credit {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        z-index: 5;
+        font-size: 12px;
+        color: #9fb3c8;
+    }
+</style>
+</head>
+<body>
+
+<div id="results">
+    <h1>SkyPanel Echo Check</h1>
+    <div class="sub">Tests whether this device can run the new radar. Takes about 45 seconds.</div>
+    <div id="rows"></div>
+    <div id="verdict">Running…</div>
+</div>
+
+<div id="mapWrap">
+    <div id="map"></div>
+    <div id="frameLabel">Loading…</div>
+    <div id="credit">Radar: Iowa Environmental Mesonet</div>
+</div>
+
+<script>
+// ==========================================================
+// SkyPanel Echo Check
+// Can this device run a MapLibre map with an animated
+// IEM radar loop? Results show on screen.
+// ==========================================================
+
+const LAT = 42.1429, LON = -77.0547;   // Corning, NY
+const FRAMES = 8;                        // radar times in the loop
+const STEP_MS = 700;                     // time per frame
+const TEST_SECONDS = 30;                 // animation test length
+
+const rows = document.getElementById("rows");
+const verdictEl = document.getElementById("verdict");
+const frameLabel = document.getElementById("frameLabel");
+const results = {};
+
+function setRow(key, label, value) {
+    results[key] = value;
+    let el = document.getElementById("row-" + key);
+    if (!el) {
+        el = document.createElement("div");
+        el.className = "row";
+        el.id = "row-" + key;
+        el.innerHTML = "<span></span><span></span>";
+        rows.appendChild(el);
+    }
+    el.children[0].textContent = label;
+    el.children[1].textContent = value;
+}
+
+function fail(message) {
+    verdictEl.textContent = "❌ " + message;
+}
+
+// ---------- 1. Device ----------
+const ua = navigator.userAgent;
+const silk = ua.match(/Silk\/([\d.]+)/);
+const chrome = ua.match(/Chrome\/([\d.]+)/);
+setRow("browser", "Browser",
+    (silk ? "Silk " + silk[1] : "Not Silk") +
+    (chrome ? " · Chrome " + chrome[1].split(".")[0] : ""));
+setRow("screen", "Screen",
+    innerWidth + "×" + innerHeight + " @" + devicePixelRatio + "x");
+
+// ---------- 2. Graphics (WebGL) ----------
+function glInfo(type) {
+    try {
+        const c = document.createElement("canvas");
+        const gl = c.getContext(type);
+        if (!gl) return null;
+        const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+        return {
+            renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "unknown",
+            maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE)
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+const gl1 = glInfo("webgl") || glInfo("experimental-webgl");
+const gl2 = glInfo("webgl2");
+
+setRow("webgl", "WebGL", gl1 ? "✅ yes" : "❌ no");
+setRow("webgl2", "WebGL 2 (map needs this)", gl2 ? "✅ yes" : "❌ no");
+if (gl2 || gl1) setRow("gpu", "Graphics chip", (gl2 || gl1).renderer);
+
+// ---------- 3. Map + radar ----------
+let map;
+const t0 = performance.now();
+
+function startMapTest() {
+
+    if (typeof maplibregl === "undefined") {
+        setRow("maplib", "Map library", "❌ didn't load");
+        fail("The map library didn't load. Check the internet connection and reload.");
+        return;
+    }
+
+    if (!gl2) {
+        setRow("maplib", "Map library", "⚠️ needs WebGL 2");
+        fail("This device lacks WebGL 2. The map library can't run here, so the radar needs a different, lighter approach.");
+        return;
+    }
+
+    try {
+        map = new maplibregl.Map({
+            container: "map",
+            style: "https://tiles.openfreemap.org/styles/dark",
+            center: [LON, LAT],
+            zoom: 7,
+            interactive: false,
+            attributionControl: false,
+            fadeDuration: 0
+        });
+    } catch (e) {
+        setRow("maplib", "Map library", "❌ " + e.message);
+        fail("The map couldn't start: " + e.message);
+        return;
+    }
+
+    map.on("error", e => console.log("map error", e && e.error));
+
+    map.on("load", async () => {
+
+        setRow("maplib", "Map loaded",
+            "✅ " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+
+        // Get the list of available radar times.
+        let scans;
+        try {
+            const end = new Date(), start = new Date(end - 75 * 60000);
+            const iso = d => d.toISOString().slice(0, 16) + "Z";
+            const r = await fetch(
+                "https://mesonet.agron.iastate.edu/json/radar.py?operation=list" +
+                "&radar=USCOMP&product=N0Q&start=" + iso(start) + "&end=" + iso(end)
+            );
+            scans = (await r.json()).scans.map(s => s.ts).slice(-FRAMES);
+            setRow("list", "Radar time list", "✅ " + scans.length + " times");
+        } catch (e) {
+            setRow("list", "Radar time list", "❌ " + e.message);
+            fail("Couldn't get the radar time list from IEM.");
+            return;
+        }
+
+        // One layer per radar time. Each loads once; the loop
+        // only changes which layer is visible.
+        const tLayers = performance.now();
+        scans.forEach((ts, i) => {
+            const stamp = ts.replace(/[-:TZ]/g, "").slice(0, 12);
+            map.addSource("radar" + i, {
+                type: "raster",
+                tiles: ["https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/ridge::USCOMP-N0Q-" + stamp + "/{z}/{x}/{y}.png"],
+                tileSize: 256
+            });
+            map.addLayer({
+                id: "radar" + i,
+                type: "raster",
+                source: "radar" + i,
+                paint: {
+                    "raster-opacity": i === scans.length - 1 ? 0.85 : 0,
+                    "raster-fade-duration": 0
+                }
+            });
+        });
+
+        // Wait until every radar image has arrived.
+        await new Promise(resolve => {
+            const check = () => {
+                const ready = scans.every((_, i) => map.isSourceLoaded("radar" + i));
+                if (ready) resolve(); else setTimeout(check, 200);
+            };
+            check();
+            setTimeout(resolve, 20000);   // don't wait forever
+        });
+
+        const allLoaded = scans.every((_, i) => map.isSourceLoaded("radar" + i));
+        setRow("frames", "Radar images loaded",
+            (allLoaded ? "✅ " : "⚠️ partly, ") +
+            ((performance.now() - tLayers) / 1000).toFixed(1) + " s");
+
+        runAnimationTest(scans);
+    });
+}
+
+// ---------- 4. Animation smoothness ----------
+function runAnimationTest(scans) {
+
+    let frame = scans.length - 1;
+    let ticks = 0, lateTicks = 0;
+    let last = performance.now();
+
+    // Measure the screen's frame rate while animating.
+    let rafCount = 0, worstGap = 0, lastRaf = performance.now();
+    let measuring = true;
+    function raf(now) {
+        rafCount++;
+        worstGap = Math.max(worstGap, now - lastRaf);
+        lastRaf = now;
+        if (measuring) requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    const startTest = performance.now();
+
+    const timer = setInterval(() => {
+
+        const now = performance.now();
+        if (now - last > STEP_MS * 1.5) lateTicks++;
+        last = now;
+        ticks++;
+
+        map.setPaintProperty("radar" + frame, "raster-opacity", 0);
+        frame = (frame + 1) % scans.length;
+        map.setPaintProperty("radar" + frame, "raster-opacity", 0.85);
+
+        const d = new Date(scans[frame]);
+        frameLabel.textContent = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+
+        const left = Math.ceil(TEST_SECONDS - (now - startTest) / 1000);
+        verdictEl.textContent = "Testing animation… " + Math.max(left, 0) + " s";
+
+        if (now - startTest >= TEST_SECONDS * 1000) {
+            clearInterval(timer);
+            measuring = false;
+            finish(ticks, lateTicks, rafCount / TEST_SECONDS, worstGap);
+        }
+
+    }, STEP_MS);
+}
+
+function finish(ticks, lateTicks, fps, worstGap) {
+
+    setRow("fps", "Smoothness (frames/sec)", Math.round(fps) + " fps");
+    setRow("late", "Late radar steps", lateTicks + " of " + ticks);
+    setRow("jank", "Longest freeze", Math.round(worstGap) + " ms");
+
+    if (performance.memory) {
+        setRow("mem", "Memory used",
+            Math.round(performance.memory.usedJSHeapSize / 1048576) + " MB");
+    }
+
+    const smooth = fps >= 20 && lateTicks <= ticks * 0.1 && worstGap < 1000;
+    const ok = fps >= 8 && lateTicks <= ticks * 0.3;
+
+    verdictEl.textContent = smooth
+        ? "✅ PASS: this device runs the map and radar loop smoothly."
+        : ok
+            ? "⚠️ WORKS, BUT SLOW: usable, but we should lighten it (fewer frames, slower loop)."
+            : "❌ TOO SLOW: this device needs a lighter radar approach.";
+
+    console.log("Echo check results", results);
+}
+
+// Start after the map library script below has loaded.
+window.addEventListener("load", startMapTest);
+</script>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+</body>
+</html>
