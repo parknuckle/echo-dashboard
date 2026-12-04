@@ -258,16 +258,25 @@ function runAnimationTest(scans) {
     let ticks = 0, lateTicks = 0;
     let last = performance.now();
 
-    // Measure the screen's frame rate while animating.
-    let rafCount = 0, worstGap = 0, lastRaf = performance.now();
+    // Screen refresh rate while animating (information only:
+    // some browsers slow this down when a page is in the
+    // background, even if it looks visible).
+    let rafCount = 0;
     let measuring = true;
-    function raf(now) {
+    function raf() {
         rafCount++;
-        worstGap = Math.max(worstGap, now - lastRaf);
-        lastRaf = now;
         if (measuring) requestAnimationFrame(raf);
     }
     requestAnimationFrame(raf);
+
+    // Freeze detector: a 100 ms timer. If the page is busy
+    // (e.g. struggling to draw the map), the timer runs late.
+    let worstGap = 0, lastBeat = performance.now();
+    const heartbeat = setInterval(() => {
+        const now = performance.now();
+        worstGap = Math.max(worstGap, now - lastBeat - 100);
+        lastBeat = now;
+    }, 100);
 
     const startTest = performance.now();
 
@@ -297,6 +306,7 @@ function runAnimationTest(scans) {
 
         if (now - startTest >= TEST_SECONDS * 1000) {
             clearInterval(timer);
+            clearInterval(heartbeat);
             measuring = false;
             finish(ticks, lateTicks, rafCount / TEST_SECONDS, worstGap, wasHidden);
         }
@@ -318,16 +328,16 @@ function finish(ticks, lateTicks, fps, worstGap, wasHidden) {
         return;
     }
 
-    setRow("fps", "Smoothness (frames/sec)", Math.round(fps) + " fps");
     setRow("jank", "Longest freeze", Math.round(worstGap) + " ms");
+    setRow("fps", "Screen refresh (info)", Math.round(fps) + " fps");
 
     if (performance.memory) {
         setRow("mem", "Memory used",
             Math.round(performance.memory.usedJSHeapSize / 1048576) + " MB");
     }
 
-    const smooth = fps >= 20 && lateTicks <= ticks * 0.1 && worstGap < 1000;
-    const ok = fps >= 8 && lateTicks <= ticks * 0.3;
+    const smooth = lateTicks <= ticks * 0.1 && worstGap < 400;
+    const ok = lateTicks <= ticks * 0.3 && worstGap < 1500;
 
     verdictEl.textContent = smooth
         ? "✅ PASS: this device runs the map and radar loop smoothly."
