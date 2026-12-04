@@ -6,11 +6,18 @@
 
    {
      source:  "nws" | "open-meteo",
-     current: { temp, code, isDay, label, wind, humidity },
-     hourly:  [ { time: "11 AM", code, isDay, temp } x 7 ],
-     daily:   [ { time: "Fri", code, isDay, high, low } x 7 ],
-     sunrise: "7:20 AM"
+     current: { temp, feelsLike, code, isDay, label, wind, windDir,
+                humidity },
+     today:   { high, low, pop },
+     hourly:  [ { time: "11 AM", code, isDay, temp, pop } x 7 ],
+     daily:   [ { time: "Fri", code, isDay, high, low, pop } x 7 ],
+     sunrise: "7:20 AM",
+     sunset:  "4:38 PM",
+     daylightMinutes: 557
    }
+
+   pop = chance of rain/snow in % (may be null).
+   UV comes separately from SkyWeather.getUV() (EPA, free).
 
    temp/high/low in °F (numbers; low may be null), wind in mph,
    humidity in %, code = SkyPanel's weather codes (the ones in
@@ -41,6 +48,41 @@ function dayLabel(dateText) {
     });
 }
 
+// 315 -> "NW"
+function compass(degrees) {
+    if (degrees === null || degrees === undefined || isNaN(degrees)) return "";
+    const points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    return points[Math.round(((degrees % 360) + 360) % 360 / 45) % 8];
+}
+
+// "Feels like" the way the National Weather Service works it out:
+// heat index when it's hot, wind chill when it's cold and windy.
+function feelsLike(tempF, humidity, windMph) {
+
+    if (tempF === null || tempF === undefined) return null;
+
+    if (tempF >= 80 && humidity !== null && humidity !== undefined) {
+        const T = tempF, R = humidity;
+        let hi = -42.379 + 2.04901523 * T + 10.14333127 * R -
+                 0.22475541 * T * R - 0.00683783 * T * T -
+                 0.05481717 * R * R + 0.00122874 * T * T * R +
+                 0.00085282 * T * R * R - 0.00000199 * T * T * R * R;
+        if (R < 13 && T <= 112) {
+            hi -= ((13 - R) / 4) * Math.sqrt((17 - Math.abs(T - 95)) / 17);
+        } else if (R > 85 && T <= 87) {
+            hi += ((R - 85) / 10) * ((87 - T) / 5);
+        }
+        return Math.round(Math.max(hi, T));
+    }
+
+    if (tempF <= 50 && windMph !== null && windMph !== undefined && windMph > 3) {
+        const v = Math.pow(windMph, 0.16);
+        return Math.round(35.74 + 0.6215 * tempF - 35.75 * v + 0.4275 * tempF * v);
+    }
+
+    return Math.round(tempF);
+}
+
 function round(n) {
     return (n === null || n === undefined || isNaN(n)) ? null : Math.round(n);
 }
@@ -62,7 +104,7 @@ async function getJson(url) {
 // Accurate to about a minute; NWS doesn't provide sunrise.
 // ----------------------------------------------------------
 
-function sunriseDate(year, month, day, latitude, longitude) {
+function sunTimes(year, month, day, latitude, longitude) {
 
     const rad = Math.PI / 180;
     const jd = Date.UTC(year, month - 1, day, 12) / 86400000 + 2440587.5;
@@ -80,8 +122,33 @@ function sunriseDate(year, month, day, latitude, longitude) {
 
     if (cosW < -1 || cosW > 1) return null;   // polar day / night
 
-    const jRise = jTransit - Math.acos(cosW) / rad / 360;
-    return new Date((jRise - 2440587.5) * 86400000);
+    const half = Math.acos(cosW) / rad / 360;
+    const toDate = j => new Date((j - 2440587.5) * 86400000);
+    return { rise: toDate(jTransit - half), set: toDate(jTransit + half) };
+}
+
+// Sunrise/sunset text in the location's time zone, plus daylight.
+function sunInfo(dateText, latitude, longitude, timeZone) {
+
+    const ymd = dateText.split("-").map(Number);
+    const sun = sunTimes(ymd[0], ymd[1], ymd[2], latitude, longitude);
+    if (!sun) return { sunrise: "--", sunset: "--", daylightMinutes: null };
+
+    const fmt = d => {
+        try {
+            return d.toLocaleTimeString([], {
+                hour: "numeric", minute: "2-digit", timeZone: timeZone
+            });
+        } catch (e) {
+            return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        }
+    };
+
+    return {
+        sunrise: fmt(sun.rise),
+        sunset: fmt(sun.set),
+        daylightMinutes: Math.round((sun.set - sun.rise) / 60000)
+    };
 }
 
 // ==========================================================
@@ -222,6 +289,10 @@ const nws = {
 
         let current;
 
+        const pop = p => (p && p.probabilityOfPrecipitation &&
+            p.probabilityOfPrecipitation.value !== null)
+            ? round(p.probabilityOfPrecipitation.value) : null;
+
         if (fresh) {
             const obsIcon = nwsIcon(obs.icon);
             current = {
@@ -235,7 +306,10 @@ const nws = {
                     : round(parseFloat(nowPeriod.windSpeed)),
                 humidity: obs.relativeHumidity && obs.relativeHumidity.value !== null
                     ? round(obs.relativeHumidity.value)
-                    : round(nowPeriod.relativeHumidity && nowPeriod.relativeHumidity.value)
+                    : round(nowPeriod.relativeHumidity && nowPeriod.relativeHumidity.value),
+                windDir: obs.windDirection && obs.windDirection.value !== null
+                    ? compass(obs.windDirection.value)
+                    : (nowPeriod.windDirection || "")
             };
         } else {
             current = {
@@ -244,9 +318,12 @@ const nws = {
                 isDay: nowPeriod.isDaytime ? 1 : 0,
                 label: nowPeriod.shortForecast || "",
                 wind: round(parseFloat(nowPeriod.windSpeed)),
-                humidity: round(nowPeriod.relativeHumidity && nowPeriod.relativeHumidity.value)
+                humidity: round(nowPeriod.relativeHumidity && nowPeriod.relativeHumidity.value),
+                windDir: nowPeriod.windDirection || ""
             };
         }
+
+        current.feelsLike = feelsLike(current.temp, current.humidity, current.wind);
 
         // ---- Next 7 hours ----
         const hourly = periods.slice(nowIndex + 1, nowIndex + 8).map(p => {
@@ -255,7 +332,8 @@ const nws = {
                 time: hourLabel(p.startTime),
                 code: icon.code,
                 isDay: p.isDaytime ? 1 : 0,
-                temp: round(p.temperature)
+                temp: round(p.temperature),
+                pop: pop(p)
             };
         });
 
@@ -268,10 +346,12 @@ const nws = {
             const date = p.startTime.slice(0, 10);
             let day = byDate[date];
             if (!day) {
-                day = byDate[date] = { date: date, high: null, low: null, code: null, isDay: 1 };
+                day = byDate[date] = { date: date, high: null, low: null, code: null, isDay: 1, pop: null };
                 days.push(day);
             }
             const icon = nwsIcon(p.icon);
+            const chance = pop(p);
+            if (chance !== null) day.pop = Math.max(day.pop || 0, chance);
             if (p.isDaytime) {
                 day.high = round(p.temperature);
                 day.code = icon.code;
@@ -301,29 +381,27 @@ const nws = {
             code: d.code !== null ? d.code : 3,
             isDay: d.isDay,
             high: d.high,
-            low: d.low
+            low: d.low,
+            pop: d.pop
         }));
 
-        // ---- Sunrise today, shown in the location's time ----
-        const ymd = todayText.split("-").map(Number);
-        const rise = sunriseDate(ymd[0], ymd[1], ymd[2], latitude, longitude);
-        let sunrise = "--";
-        if (rise) {
-            try {
-                sunrise = rise.toLocaleTimeString([], {
-                    hour: "numeric", minute: "2-digit", timeZone: points.timeZone
-                });
-            } catch (e) {
-                sunrise = rise.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-            }
-        }
+        // ---- Sunrise/sunset today, in the location's time ----
+        const sun = sunInfo(todayText, latitude, longitude, points.timeZone);
 
         return {
             source: "nws",
             current: current,
+            today: {
+                high: daily[0] ? daily[0].high : null,
+                low: daily[0] ? daily[0].low : null,
+                pop: daily[0] ? daily[0].pop : null
+            },
             hourly: hourly,
             daily: daily,
-            sunrise: sunrise
+            sunrise: sun.sunrise,
+            sunset: sun.sunset,
+            daylightMinutes: sun.daylightMinutes,
+            timeZone: points.timeZone
         };
     }
 };
@@ -343,9 +421,11 @@ const openMeteo = {
         const data = await getJson(
             "https://api.open-meteo.com/v1/forecast?latitude=" + latitude +
             "&longitude=" + longitude +
-            "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day" +
-            "&hourly=temperature_2m,weather_code,is_day" +
-            "&daily=sunrise,weather_code,temperature_2m_max,temperature_2m_min" +
+            "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day," +
+            "apparent_temperature,wind_direction_10m" +
+            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
+            "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min," +
+            "precipitation_probability_max" +
             "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto"
         );
 
@@ -365,7 +445,8 @@ const openMeteo = {
                 time: hourLabel(data.hourly.time[index]),
                 code: data.hourly.weather_code[index],
                 isDay: data.hourly.is_day[index],
-                temp: round(data.hourly.temperature_2m[index])
+                temp: round(data.hourly.temperature_2m[index]),
+                pop: round(data.hourly.precipitation_probability[index])
             });
         }
 
@@ -376,25 +457,37 @@ const openMeteo = {
                 code: data.daily.weather_code[i],
                 isDay: 1,
                 high: round(data.daily.temperature_2m_max[i]),
-                low: round(data.daily.temperature_2m_min[i])
+                low: round(data.daily.temperature_2m_min[i]),
+                pop: round(data.daily.precipitation_probability_max[i])
             });
         }
+
+        // Open-Meteo times are already in the location's time.
+        const clock = t => new Date(t).toLocaleTimeString([], {
+            hour: "numeric", minute: "2-digit"
+        });
 
         return {
             source: "open-meteo",
             current: {
                 temp: round(data.current.temperature_2m),
+                feelsLike: round(data.current.apparent_temperature),
                 code: data.current.weather_code,
                 isDay: data.current.is_day,
                 label: "",
                 wind: round(data.current.wind_speed_10m),
+                windDir: compass(data.current.wind_direction_10m),
                 humidity: round(data.current.relative_humidity_2m)
             },
+            today: { high: daily[0].high, low: daily[0].low, pop: daily[0].pop },
             hourly: hourly,
             daily: daily,
-            sunrise: new Date(data.daily.sunrise[0]).toLocaleTimeString([], {
-                hour: "numeric", minute: "2-digit"
-            })
+            sunrise: clock(data.daily.sunrise[0]),
+            sunset: clock(data.daily.sunset[0]),
+            daylightMinutes: Math.round(
+                (Date.parse(data.daily.sunset[0]) - Date.parse(data.daily.sunrise[0])) / 60000
+            ),
+            timeZone: data.timezone
         };
     }
 };
@@ -403,11 +496,51 @@ const openMeteo = {
 // What app.js uses
 // ----------------------------------------------------------
 
+// ==========================================================
+// UV INDEX: EPA (with the National Weather Service).
+// Free, no key. Today's peak UV by ZIP code, or by city/state.
+// Kept for an hour; returns null if unavailable.
+// ==========================================================
+
+let uvCache = null;   // { key, at, value }
+
+async function getUV(place) {
+
+    let path = null;
+    if (place && /^\d{5}$/.test(place.zip || "")) {
+        path = "ZIP/" + place.zip;
+    } else if (place && place.name) {
+        const m = String(place.name).match(/^\s*([^,]+),\s*([A-Za-z]{2})\s*$/);
+        if (m) path = "CITY/" + encodeURIComponent(m[1].trim()) + "/STATE/" + m[2].toUpperCase();
+    }
+    if (!path) return null;
+
+    if (uvCache && uvCache.key === path && Date.now() - uvCache.at < 60 * 60000) {
+        return uvCache.value;
+    }
+
+    try {
+        const rows = await getJson(
+            "https://data.epa.gov/efservice/getEnvirofactsUVDAILY/" + path + "/JSON"
+        );
+        // Daily rows call it UV_INDEX (hourly rows: UV_VALUE).
+        const row = rows && rows.length ? rows[0] : null;
+        const value = row ? Number(row.UV_INDEX !== undefined ? row.UV_INDEX : row.UV_VALUE) : null;
+        uvCache = { key: path, at: Date.now(), value: isNaN(value) ? null : value };
+        return uvCache.value;
+    } catch (e) {
+        return null;
+    }
+}
+
 window.SkyWeather = {
     sources: { nws: nws, "open-meteo": openMeteo },
+    getUV: getUV,
     // For testing in the browser console.
-    _sunriseDate: sunriseDate,
-    _nwsIcon: nwsIcon
+    _sunTimes: sunTimes,
+    _nwsIcon: nwsIcon,
+    _feelsLike: feelsLike,
+    _compass: compass
 };
 
 })();
