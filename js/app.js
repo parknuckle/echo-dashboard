@@ -95,7 +95,24 @@ let locationRequestId = 0;
 // UTILITY FUNCTIONS
 // ==========================================================
 
-function weatherDescription(code) {
+// isDay is optional: pass Open-Meteo's is_day (1 day, 0 night).
+// Left out (e.g. the 7-day forecast), it works as before.
+function weatherDescription(code, isDay) {
+
+  // Night versions of the "sunny" conditions.
+  if (isDay === 0) {
+
+    const night = {
+      0: "🌙 Clear",
+      1: "🌙 Mostly Clear",
+      2: "☁️ Partly Cloudy",
+      51: "🌧 Light Drizzle",
+      80: "🌧 Light Rain Showers"
+    };
+
+    if (night[code]) return night[code];
+
+  }
 
   const weather = {
     0: "☀️ Clear",
@@ -456,7 +473,7 @@ async function loadWeather() {
         userSettings.location.longitude ?? CONFIG.longitude;
 
     const url =
-`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=sunrise,weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=sunrise,weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
 
     try {
 
@@ -464,14 +481,23 @@ async function loadWeather() {
 
         const data = await response.json();
 
-        // Current hour
-        const now = new Date();
-        const currentHour = now.getHours();
+        // Find the current hour in the API data.
+        // Open-Meteo gives times in the LOCATION's time zone
+        // (timezone=auto), and current.time is "now" there,
+        // e.g. "2026-12-04T03:15" -> match "2026-12-04T03:00".
+        // This keeps the strip right for a location in a
+        // different time zone than the device.
+        let startIndex = data.hourly.time.indexOf(
+            String(data.current.time).slice(0, 13) + ":00"
+        );
 
-        // Find the current hour in the API data
-        const startIndex = data.hourly.time.findIndex(time => {
-            return new Date(time).getHours() === currentHour;
-        });
+        // Fallback: the device's own hour (old behavior).
+        if (startIndex === -1) {
+            const currentHour = new Date().getHours();
+            startIndex = data.hourly.time.findIndex(time => {
+                return new Date(time).getHours() === currentHour;
+            });
+        }
 
         // Build the next seven hours
         hourlyForecast = [];
@@ -489,7 +515,10 @@ async function loadWeather() {
 
                 time: hourText,
 
-                icon: weatherDescription(data.hourly.weather_code[index]).split(" ")[0],
+                icon: weatherDescription(
+                    data.hourly.weather_code[index],
+                    data.hourly.is_day[index]
+                ).split(" ")[0],
 
                 temp: Math.round(data.hourly.temperature_2m[index]) + "°"
 
@@ -532,7 +561,10 @@ async function loadWeather() {
 
         // Conditions
         document.getElementById("conditions").textContent =
-            weatherDescription(data.current.weather_code);
+            weatherDescription(
+                data.current.weather_code,
+                data.current.is_day
+            );
 
         // Wind
         document.getElementById("wind").textContent =
