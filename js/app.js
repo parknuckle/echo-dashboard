@@ -1055,6 +1055,46 @@ if (fsButton) {
 
 }
 
+// Touch screens (Echo Show, tablets): any tap on the page
+// turns fullscreen back on. Browsers only allow fullscreen
+// during a tap, so after Silk reopens or the page reloads,
+// one touch anywhere restores the full display.
+// Mouse clicks on a computer are left alone.
+let lastPointerType = "";
+
+document.addEventListener("pointerdown", (event) => {
+    lastPointerType = event.pointerType || "";
+});
+
+document.addEventListener("click", () => {
+
+    const isTouch =
+        lastPointerType === "touch" ||
+        navigator.userAgent.toLowerCase().includes("silk");
+
+    if (!isTouch) return;
+    if (document.fullscreenElement) return;
+    if (!document.documentElement.requestFullscreen) return;
+
+    document.documentElement.requestFullscreen()
+        .then(() => {
+            if (fsButton) fsButton.style.display = "none";
+        })
+        .catch(() => {
+            // Not allowed here; the Full Screen button stays.
+        });
+
+});
+
+// If fullscreen is exited (swipe, back button), bring the
+// Full Screen button back so it's clear how to return.
+document.addEventListener("fullscreenchange", () => {
+    if (fsButton) {
+        fsButton.style.display =
+            document.fullscreenElement ? "none" : "";
+    }
+});
+
 // ==========================================================
 // EVENT LISTENERS
 // ==========================================================
