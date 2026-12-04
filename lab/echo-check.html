@@ -102,6 +102,48 @@ const verdictEl = document.getElementById("verdict");
 const frameLabel = document.getElementById("frameLabel");
 const results = {};
 
+// ---------- Stage tracking (shows where it gets stuck) ----------
+let stage = "starting";
+let finished = false;
+const pageStart = Date.now();
+const errors = [];
+
+function setStage(name) {
+    stage = name;
+    const el = document.getElementById("row-stage");
+    if (el) el.children[1].textContent = name;
+}
+
+// Any error anywhere on the page gets shown on screen.
+window.addEventListener("error", e => {
+    errors.push((e.message || "error") + (e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno : ""));
+    showErrors();
+});
+window.addEventListener("unhandledrejection", e => {
+    errors.push("promise: " + (e.reason && e.reason.message || e.reason));
+    showErrors();
+});
+
+function showErrors() {
+    let el = document.getElementById("errors");
+    if (!el) {
+        el = document.createElement("div");
+        el.id = "errors";
+        el.style.cssText = "margin-top:12px;font-size:15px;color:#ffb4a8;white-space:pre-wrap;";
+        document.getElementById("results").appendChild(el);
+    }
+    el.textContent = "Errors:\n" + errors.slice(-6).join("\n");
+}
+
+// Watchdog: if nothing finishes in 60 s, say where it stopped.
+setInterval(() => {
+    if (finished) return;
+    const secs = Math.round((Date.now() - pageStart) / 1000);
+    if (secs >= 60) {
+        verdictEl.textContent = "⏳ Stuck at: " + stage + " (" + secs + " s). Please send a photo of this screen.";
+    }
+}, 2000);
+
 function setRow(key, label, value) {
     results[key] = value;
     let el = document.getElementById("row-" + key);
@@ -117,6 +159,7 @@ function setRow(key, label, value) {
 }
 
 function fail(message) {
+    finished = true;
     verdictEl.textContent = "❌ " + message;
 }
 
@@ -129,6 +172,7 @@ setRow("browser", "Browser",
     (chrome ? " · Chrome " + chrome[1].split(".")[0] : ""));
 setRow("screen", "Screen",
     innerWidth + "×" + innerHeight + " @" + devicePixelRatio + "x");
+setRow("stage", "Current step", "starting");
 
 // ---------- 2. Graphics (WebGL) ----------
 function glInfo(type) {
@@ -157,7 +201,13 @@ if (gl2 || gl1) setRow("gpu", "Graphics chip", (gl2 || gl1).renderer);
 let map;
 const t0 = performance.now();
 
+let started = false;
+
 function startMapTest() {
+
+    if (started) return;
+    started = true;
+    setStage("starting map");
 
     if (typeof maplibregl === "undefined") {
         setRow("maplib", "Map library", "❌ didn't load");
@@ -187,7 +237,14 @@ function startMapTest() {
         return;
     }
 
-    map.on("error", e => console.log("map error", e && e.error));
+    setStage("drawing map (waiting for it to load)");
+
+    // Show map problems (style, tiles, graphics) on screen.
+    map.on("error", e => {
+        const msg = e && e.error && (e.error.message || e.error.status) || "unknown";
+        errors.push("map: " + msg);
+        showErrors();
+    });
 
     map.on("load", async () => {
 
@@ -195,6 +252,7 @@ function startMapTest() {
             "✅ " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
 
         // Get the list of available radar times.
+        setStage("getting radar list");
         let scans;
         try {
             const end = new Date(), start = new Date(end - 75 * 60000);
@@ -210,6 +268,8 @@ function startMapTest() {
             fail("Couldn't get the radar time list from IEM.");
             return;
         }
+
+        setStage("loading radar images");
 
         // One layer per radar time. Each loads once; the loop
         // only changes which layer is visible.
@@ -247,6 +307,7 @@ function startMapTest() {
             (allLoaded ? "✅ " : "⚠️ partly, ") +
             ((performance.now() - tLayers) / 1000).toFixed(1) + " s");
 
+        setStage("animation test (30 s)");
         runAnimationTest(scans);
     });
 }
@@ -316,6 +377,9 @@ function runAnimationTest(scans) {
 
 function finish(ticks, lateTicks, fps, worstGap, wasHidden) {
 
+    finished = true;
+    setStage("done");
+
     setRow("late", "Late radar steps", lateTicks + " of " + ticks);
 
     if (wasHidden) {
@@ -348,9 +412,14 @@ function finish(ticks, lateTicks, fps, worstGap, wasHidden) {
     console.log("Echo check results", results);
 }
 
-// Start after the map library script below has loaded.
+// Start when the map library has loaded (or the page finishes).
 window.addEventListener("load", startMapTest);
+
+function mapLibraryFailed() {
+    setRow("maplib", "Map library", "❌ couldn't download");
+    fail("The map library couldn't be downloaded on this device.");
+}
 </script>
-<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" onload="startMapTest()" onerror="mapLibraryFailed()"></script>
 </body>
 </html>
