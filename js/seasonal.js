@@ -235,7 +235,9 @@ async function updateAllergy(place) {
 
     // QR code, drawn on the device (js/vendor/qrcode.js).
     try {
-        const qr = window.qrcode(0, "M");
+        // Low error correction = fewer, bigger squares (easier to scan on a
+        // small screen); this is a clean on-screen code, not a printed one.
+        const qr = window.qrcode(0, "L");
         qr.addData(url);
         qr.make();
         $("s-qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
