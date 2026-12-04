@@ -464,137 +464,101 @@ async function lookupZip() {
 // WEATHER
 // ==========================================================
 
+// Which weather source to use: CONFIG.weatherSource ("nws" or
+// "open-meteo"), or ?weather=open-meteo in the address for testing.
+function weatherSource() {
+
+    const fromAddress = new URLSearchParams(location.search).get("weather");
+    const wanted = fromAddress || CONFIG.weatherSource || "nws";
+
+    return window.SkyWeather.sources[wanted] || window.SkyWeather.sources.nws;
+}
+
+let weatherRetryTimer = null;
+
 async function loadWeather() {
 
     const latitude =
-        userSettings.location.latitude ?? CONFIG.latitude;
+        Number(userSettings.location.latitude ?? CONFIG.latitude);
 
     const longitude =
-        userSettings.location.longitude ?? CONFIG.longitude;
+        Number(userSettings.location.longitude ?? CONFIG.longitude);
 
-    const url =
-`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=sunrise,weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+    clearTimeout(weatherRetryTimer);
 
     try {
 
-        const response = await fetch(url);
+        // Every source returns the same shape (see js/weather.js),
+        // with SkyPanel's own weather codes, so the icons and
+        // layout below don't depend on which source is used.
+        const data = await weatherSource().get(latitude, longitude);
 
-        // On a bad answer, stop here and keep the last good
-        // numbers on screen. The next refresh tries again.
-        if (!response.ok) {
-            throw new Error("Weather request failed: " + response.status);
-        }
-
-        const data = await response.json();
-
-        // Find the current hour in the API data.
-        // Open-Meteo gives times in the LOCATION's time zone
-        // (timezone=auto), and current.time is "now" there,
-        // e.g. "2026-12-04T03:15" -> match "2026-12-04T03:00".
-        // This keeps the strip right for a location in a
-        // different time zone than the device.
-        let startIndex = data.hourly.time.indexOf(
-            String(data.current.time).slice(0, 13) + ":00"
-        );
-
-        // Fallback: the device's own hour (old behavior).
-        if (startIndex === -1) {
-            const currentHour = new Date().getHours();
-            startIndex = data.hourly.time.findIndex(time => {
-                return new Date(time).getHours() === currentHour;
-            });
-        }
-
-        // Build the next seven hours
-        hourlyForecast = [];
-        for (let i = 1; i <= 7; i++) {
-
-            const index = startIndex + i;
-
-            const hour = new Date(data.hourly.time[index]);
-
-            const hourText = hour.toLocaleTimeString([], {
-                hour: "numeric"
-            });
-
-            hourlyForecast.push({
-
-                time: hourText,
-
-                icon: weatherDescription(
-                    data.hourly.weather_code[index],
-                    data.hourly.is_day[index]
-                ).split(" ")[0],
-
-                temp: Math.round(data.hourly.temperature_2m[index]) + "°"
-
-            });
-
-        }
+        // Next seven hours
+        hourlyForecast = data.hourly.map(hour => ({
+            time: hour.time,
+            icon: weatherDescription(hour.code, hour.isDay).split(" ")[0],
+            temp: hour.temp + "°"
+        }));
 
         if (!showingWeek) {
-
             displayForecast(hourlyForecast);
         }
 
-        // Build the weekly forecast
-        weeklyForecast = [];
+        // Seven days ("–" when a low isn't available yet)
+        weeklyForecast = data.daily.map(day => ({
+            time: day.time,
+            icon: weatherDescription(day.code, day.isDay === 0 ? 0 : undefined).split(" ")[0],
+            temp: (day.high !== null ? day.high : "–") + "°",
+            low: (day.low !== null ? day.low + "°" : "–")
+        }));
 
-        for (let i = 0; i < 7; i++) {
-
-            const day = new Date(data.daily.time[i] + "T12:00:00");
-
-            const dayName = day.toLocaleDateString([], {
-                weekday: "short"
-            });
-
-            weeklyForecast.push({
-
-                time: dayName,
-
-                icon: weatherDescription(data.daily.weather_code[i]).split(" ")[0],
-
-                temp: Math.round(data.daily.temperature_2m_max[i]) + "°",
-
-                low: Math.round(data.daily.temperature_2m_min[i]) + "°"
-            });
-
+        if (showingWeek) {
+            displayForecast(weeklyForecast);
         }
 
         // Temperature
         document.getElementById("temp").textContent =
-            Math.round(data.current.temperature_2m) + "°";
+            data.current.temp + "°";
 
-        // Conditions
+        // Conditions: our icon, plus the source's own short wording
+        // when it has one that fits on the card ("Mostly Cloudy").
+        const ours = weatherDescription(data.current.code, data.current.isDay);
+        const icon = ours.split(" ")[0];
+        const words = data.current.label && data.current.label.length <= 18
+            ? data.current.label
+            : ours.slice(icon.length + 1);
+
         document.getElementById("conditions").textContent =
-            weatherDescription(
-                data.current.weather_code,
-                data.current.is_day
-            );
+            icon + " " + words;
 
         // Wind
         document.getElementById("wind").textContent =
-            "💨 Wind " + Math.round(data.current.wind_speed_10m) + " mph";
+            "💨 Wind " + (data.current.wind !== null ? data.current.wind : "--") + " mph";
 
         // Humidity
         document.getElementById("humidity").textContent =
-            "💧 Humidity " + data.current.relative_humidity_2m + "%";
+            "💧 Humidity " + (data.current.humidity !== null ? data.current.humidity : "--") + "%";
 
         // Sunrise
-        const sunrise = new Date(data.daily.sunrise[0]);
-
         document.getElementById("sunrise").textContent =
-            "🌅 Sunrise " +
-            sunrise.toLocaleTimeString([], {
-                hour: "numeric",
-                minute: "2-digit"
-            });
+            "🌅 Sunrise " + data.sunrise;
 
     }
 
     catch (error) {
 
-        console.log(error);
+        console.log("Weather update failed:", error);
+
+        // NWS covers US locations only.
+        if (error.status === 404 && weatherSource().id === "nws") {
+            document.getElementById("conditions").textContent =
+                "Weather available for US locations only";
+            return;
+        }
+
+        // Otherwise keep the last good numbers on screen and try
+        // again in a minute instead of waiting for the next refresh.
+        weatherRetryTimer = setTimeout(loadWeather, 60 * 1000);
 
     }
 
