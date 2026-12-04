@@ -679,8 +679,8 @@ body.layout-seasonal .dashboard {
     /* Season colors (overridden per season below) */
     --s-accent: #5fb2ff;
     --s-bg: linear-gradient(160deg, #0d1b33, #2b4e7e 45%, #1a2b45);
-    /* Background photo, e.g. url("../assets/seasons/fall.jpg"),
-       drawn over the color gradient once added. */
+    /* Background photo per season (set below), drawn over the
+       color gradient, which shows while the photo loads. */
     --s-photo: none;
 
     position: fixed;
@@ -690,7 +690,12 @@ body.layout-seasonal .dashboard {
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: calc(var(--u) * 1.6);
     padding: calc(var(--u) * 2) calc(var(--u) * 2.4);
-    background-image: var(--s-photo), var(--s-bg);
+    /* A faint shade along the top keeps the white clock readable
+       over bright skies. */
+    background-image:
+        linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, 0) 22%),
+        var(--s-photo),
+        var(--s-bg);
     background-size: cover;
     background-position: center;
     color: #fff;
@@ -698,21 +703,25 @@ body.layout-seasonal .dashboard {
 }
 
 .season-fall {
+    --s-photo: url("../assets/seasons/fall.jpg");
     --s-accent: #f0832f;
     --s-bg: linear-gradient(160deg, #2e0f06 0%, #7d2c0e 35%, #c2581b 58%, #3a1a0c 100%);
 }
 
 .season-winter {
+    --s-photo: url("../assets/seasons/winter.jpg");
     --s-accent: #5fb2ff;
     --s-bg: linear-gradient(160deg, #0d1b33 0%, #2b4e7e 45%, #8fb3d9 75%, #1a2b45 100%);
 }
 
 .season-spring {
+    --s-photo: url("../assets/seasons/spring.jpg");
     --s-accent: #84d97c;
     --s-bg: linear-gradient(160deg, #1f4d2e 0%, #5f9e5a 40%, #e9a3c5 70%, #28513a 100%);
 }
 
 .season-summer {
+    --s-photo: url("../assets/seasons/summer.jpg");
     --s-accent: #ffc233;
     --s-bg: linear-gradient(160deg, #0f4f8c 0%, #3a8fd1 40%, #5fae4f 70%, #1d4d2c 100%);
 }
