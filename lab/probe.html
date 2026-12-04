@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyPanel Probe</title>
+<style>
+    body { background: #0b1220; color: #fff; font-family: sans-serif; font-size: 22px; padding: 20px; }
+    p { margin: 6px 0; }
+    .no { color: #ff9c8a; }
+    #ua { font-size: 15px; color: #9fb3c8; word-break: break-all; margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<p>1. ✅ Page loaded</p>
+<div id="out"></div>
+<p class="no" id="none">If nothing appears below line 1, scripts are not running at all.</p>
+<div id="ua"></div>
+
+<!-- 2. Old-style script, the most basic kind -->
+<script>
+    var out = document.getElementById("out");
+    document.getElementById("none").style.display = "none";
+    function line(text, bad) {
+        var p = document.createElement("p");
+        if (bad) p.className = "no";
+        p.textContent = text;
+        out.appendChild(p);
+    }
+    window.onerror = function (msg, src, lineNo) {
+        line("❌ Error: " + msg + " (line " + lineNo + ")", true);
+    };
+    line("2. ✅ Basic script runs");
+    document.getElementById("ua").textContent = navigator.userAgent;
+</script>
+
+<!-- 3. Modern script features (const, arrow functions, template text) -->
+<script>
+    const twice = (n) => n * 2;
+    line(`3. ✅ Modern script runs (${twice(21)})`);
+</script>
+
+<!-- 4. async / await -->
+<script>
+    (async () => {
+        await Promise.resolve();
+        line("4. ✅ async / await works");
+    })();
+</script>
+
+<!-- 5. Graphics support -->
+<script>
+    var c = document.createElement("canvas");
+    var gl2 = null, gl1 = null;
+    try { gl2 = c.getContext("webgl2"); } catch (e) {}
+    try { gl1 = document.createElement("canvas").getContext("webgl"); } catch (e) {}
+    line(gl2 ? "5. ✅ WebGL 2 available" : "5. ❌ No WebGL 2", !gl2);
+    line(gl1 ? "6. ✅ WebGL 1 available" : "6. ❌ No WebGL 1", !gl1);
+</script>
+
+<!-- 7. A script file from skypanel.net -->
+<script src="probe.js"></script>
+
+<!-- 8-9. Internet requests from the page -->
+<script>
+    fetch("https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&request=GetCapabilities&version=1.3.0")
+        .then(function (r) { line("8. " + (r.ok ? "✅" : "❌") + " NOAA radar list reachable (" + r.status + ")", !r.ok); })
+        .catch(function (e) { line("8. ❌ NOAA radar list blocked: " + e.message, true); });
+
+    var t = Date.now();
+    var s = document.createElement("script");
+    s.src = "vendor/maplibre-gl-5.24.1/maplibre-gl.js";
+    s.onload = function () {
+        line("9. ✅ Map library loaded (" + ((Date.now() - t) / 1000).toFixed(1) + " s)");
+    };
+    s.onerror = function () { line("9. ❌ Map library failed to load", true); };
+    document.body.appendChild(s);
+</script>
+
+</body>
+</html>
