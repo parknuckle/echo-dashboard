@@ -38,7 +38,7 @@ Every time a CSS or JS file changes, bump the `?v=` number on **all** the links 
 
 ## Data sources
 
-- Weather: [Open-Meteo](https://open-meteo.com)
+- Weather: [National Weather Service](https://www.weather.gov/documentation/services-web-api) (default, US only) or [Open-Meteo](https://open-meteo.com) (non-commercial free tier), chosen in `js/config.js`
 - Radar: [RainViewer](https://www.rainviewer.com)
 - ZIP lookup: [Zippopotam.us](https://zippopotam.us)
 - Approximate location: [BigDataCloud](https://www.bigdatacloud.com)
