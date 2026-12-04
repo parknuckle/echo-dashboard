@@ -970,40 +970,66 @@ body.layout-seasonal .dashboard {
     text-align: right;
 }
 
-.s-soon {
+.s-allergy {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: calc(var(--u) * .9);
-    text-align: center;
+    justify-content: space-between;
+    gap: calc(var(--u) * 1.6);
+    min-width: 0;
     padding-left: calc(var(--u) * 2);
     border-left: 1px solid rgba(255, 255, 255, .15);
+    color: inherit;
+    text-decoration: none;
 }
 
-.s-soon-icon {
-    font-size: calc(var(--u) * 5);
-    line-height: 1;
+.s-allergy[href] {
+    cursor: pointer;
 }
 
-.s-soon-title {
-    font-size: calc(var(--u) * 2.5);
+.s-allergy-text {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * .5);
+    min-width: 0;
+}
+
+.s-allergy-title {
+    font-size: calc(var(--u) * 2.4);
     font-weight: 700;
 }
 
-.s-soon-badge {
-    padding: calc(var(--u) * .4) calc(var(--u) * 1.4);
-    border-radius: 999px;
-    font-size: calc(var(--u) * 1.7);
-    font-weight: 700;
-    letter-spacing: .08em;
-    color: #111;
-    background: var(--s-accent);
-}
-
-.s-soon-text {
+.s-allergy-scan {
     font-size: calc(var(--u) * 1.9);
-    opacity: .75;
+    opacity: .85;
+}
+
+.s-allergy-site {
+    font-size: calc(var(--u) * 2.1);
+}
+
+.s-allergy-site b {
+    color: var(--s-accent);
+}
+
+.s-allergy-zip {
+    font-size: calc(var(--u) * 1.7);
+    opacity: .6;
+}
+
+/* White square so phone cameras read the code reliably. */
+.s-qr {
+    flex: none;
+    width: calc(var(--u) * 15);
+    height: calc(var(--u) * 15);
+    padding: calc(var(--u) * .4);
+    border-radius: calc(var(--u) * 1);
+    background: #fff;
+}
+
+.s-qr svg {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 /* ---------- Details ---------- */

@@ -314,12 +314,19 @@
                         <div class="s-stat-track"><div class="s-stat-bar" id="s-stat-bar"></div></div>
                         <div class="s-stat-rows" id="s-stat-rows"></div>
                     </div>
-                    <div class="s-soon">
-                        <div class="s-soon-icon">🌼</div>
-                        <div class="s-soon-title">Allergy &amp; Air Quality</div>
-                        <div class="s-soon-badge">COMING SOON</div>
-                        <div class="s-soon-text">Pollen and air quality are on the way.</div>
-                    </div>
+                    <!-- Allergy: a link (and QR code for phones) to the
+                         local forecast at Pollen.com. On the Echo the QR
+                         code keeps SkyPanel on screen; elsewhere the card
+                         can also be tapped. -->
+                    <a class="s-allergy" id="s-allergy" target="_blank" rel="noopener">
+                        <div class="s-allergy-text">
+                            <div class="s-allergy-title">🌼 Allergy Forecast</div>
+                            <div class="s-allergy-scan" id="s-allergy-scan">Scan for today's pollen</div>
+                            <div class="s-allergy-site">at <b>Pollen.com</b></div>
+                            <div class="s-allergy-zip" id="s-allergy-zip"></div>
+                        </div>
+                        <div class="s-qr" id="s-qr"></div>
+                    </a>
                 </div>
             </section>
 
@@ -356,6 +363,7 @@
 
     <script src="js/config.js?v=1.3.0"></script>
     <script src="js/weather.js?v=1.3.0"></script>
+    <script src="js/vendor/qrcode.js?v=1.3.0"></script>
     <script src="js/seasonal.js?v=1.3.0"></script>
     <script src="js/app.js?v=1.3.0"></script>
     <script src="js/keep.js?v=1.3.0"></script>   

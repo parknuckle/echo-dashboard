@@ -178,6 +178,75 @@ function seasonalStat(season, data, uv) {
 }
 
 // ----------------------------------------------------------
+// Allergy card: a link + QR code to the local forecast at
+// Pollen.com (a plain link to their public page).
+// ----------------------------------------------------------
+
+const isEcho = navigator.userAgent.toLowerCase().indexOf("silk") !== -1;
+let allergyFor = null;          // "lat,lon" the card was last built for
+const zipCache = {};            // "lat,lon" -> ZIP
+
+// Saved ZIP, or the nearest ZIP for "current location" users
+// (BigDataCloud, the same free lookup used for location names).
+async function zipFor(place) {
+
+    if (place && /^\d{5}$/.test(place.zip || "")) return place.zip;
+    if (!place || place.latitude === null || place.latitude === undefined) return null;
+
+    const key = Number(place.latitude).toFixed(3) + "," + Number(place.longitude).toFixed(3);
+    if (zipCache[key] !== undefined) return zipCache[key];
+
+    try {
+        const response = await fetch(
+            "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en" +
+            "&latitude=" + place.latitude + "&longitude=" + place.longitude
+        );
+        const data = await response.json();
+        const zip = /^\d{5}$/.test(data.postcode || "") ? data.postcode : null;
+        zipCache[key] = zip;
+        return zip;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function updateAllergy(place) {
+
+    const key = place ? place.latitude + "," + place.longitude : "none";
+    if (key === allergyFor) return;           // already built for this place
+
+    const zip = await zipFor(place);
+    const url = zip
+        ? "https://www.pollen.com/forecast/current/pollen/" + zip
+        : "https://www.pollen.com/";
+
+    const card = $("s-allergy");
+    $("s-allergy-zip").textContent = zip ? "ZIP " + zip : "";
+
+    // On the Echo, opening a link would leave SkyPanel, so it's
+    // scan-only there. Tablets and computers can also tap.
+    if (isEcho) {
+        card.removeAttribute("href");
+        $("s-allergy-scan").textContent = "Scan for today's pollen";
+    } else {
+        card.href = url;
+        $("s-allergy-scan").textContent = "Scan or tap for today's pollen";
+    }
+
+    // QR code, drawn on the device (js/vendor/qrcode.js).
+    try {
+        const qr = window.qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+        $("s-qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+    } catch (e) {
+        $("s-qr").textContent = "";
+    }
+
+    allergyFor = key;
+}
+
+// ----------------------------------------------------------
 // Drawing
 // ----------------------------------------------------------
 
@@ -218,9 +287,11 @@ function forecastCell(top, emoji, main, bottom, bottomClass) {
     return cell;
 }
 
-function update(data, uv, locationName) {
+function update(data, uv, locationName, place) {
 
     const season = applySeason();
+
+    updateAllergy(place);
     const c = data.current;
 
     // Right now

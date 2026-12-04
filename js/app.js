@@ -548,7 +548,10 @@ async function loadWeather() {
         if (window.SkySeasonal) {
             const uv = await window.SkyWeather.getUV(userSettings.location);
             window.SkySeasonal.update(
-                data, uv, userSettings.location.name || CONFIG.city
+                data, uv, userSettings.location.name || CONFIG.city,
+                userSettings.location.latitude !== null
+                    ? userSettings.location
+                    : { latitude: CONFIG.latitude, longitude: CONFIG.longitude, zip: "" }
             );
         }
 
