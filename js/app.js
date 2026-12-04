@@ -487,16 +487,45 @@ function fadeForecast(data) {
 // ==========================================================
 function loadRadar() {
 
-    const radarMapElement =
-        document.getElementById("radarMap");
-
-    if (!radarMapElement) return;
-
     const latitude =
         userSettings.location.latitude ?? CONFIG.latitude;
 
     const longitude =
         userSettings.location.longitude ?? CONFIG.longitude;
+
+    // ------------------------------------------------------
+    // RainViewer iframe (the radar currently in use).
+    // Point it at the saved location instead of the
+    // Corning coordinates written into index.html.
+    // ------------------------------------------------------
+    const radarFrame =
+        document.getElementById("radarFrame");
+
+    if (radarFrame) {
+
+        const rainViewerUrl =
+            "https://www.rainviewer.com/map.html" +
+            "?loc=" +
+            Number(latitude).toFixed(4) + "," +
+            Number(longitude).toFixed(4) + ",8" +
+            "&oFa=1&oC=1&oU=0&oCS=1&oF=0&oAP=1" +
+            "&c=3&o=83&lm=1&layer=radar&sm=1&sn=1";
+
+        // Only reload the iframe if the location changed.
+        if (radarFrame.src !== rainViewerUrl) {
+            radarFrame.src = rainViewerUrl;
+        }
+
+    }
+
+    // ------------------------------------------------------
+    // MapLibre / LibreWXR radar (inactive until #radarMap
+    // is restored in index.html).
+    // ------------------------------------------------------
+    const radarMapElement =
+        document.getElementById("radarMap");
+
+    if (!radarMapElement) return;
 
     // Clean up an existing radar map/timer
     if (window.skyPanelRadarTimer) {
