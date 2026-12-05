@@ -26,7 +26,8 @@ let userSettings = {
     dashboard: {},
     theme: {},
     alerts: {},
-    night: {}
+    night: {},
+    radar: {}
 };
 
 // Read a setting like "alerts.enabled", with a default for
@@ -664,6 +665,19 @@ function fadeForecast(data) {
 // ==========================================================
 // RADAR
 // ==========================================================
+// Settings → Radar View. One fixed zoom each, so the radar only
+// redraws once when the view changes.
+const RADAR_ZOOMS = { close: 8.5, regional: 7, wide: 5.5 };
+
+function radarView() {
+    const v = setting("radar.view", "regional");
+    return RADAR_ZOOMS[v] ? v : "regional";
+}
+
+function radarZoom() {
+    return RADAR_ZOOMS[radarView()] || CONFIG.radarZoom || 7;
+}
+
 function radarSource() {
     const fromUrl = new URLSearchParams(location.search).get("radar");
     const source = fromUrl || CONFIG.radarSource || "noaa";
@@ -698,9 +712,9 @@ function loadRadar() {
     // ------------------------------------------------------
     if (radarSource() === "noaa") {
 
-        const zoom = CONFIG.radarZoom || 7;
+        const zoom = radarZoom();
         const base = CONFIG.radarUrl || "https://radar.skypanel.net/";
-        const where = lat + "," + lon;
+        const where = lat + "," + lon + "," + zoom;
 
         radarFrame.classList.add("radar-noaa");
 
@@ -972,8 +986,11 @@ function applyLayout() {
     if (radarLayoutEl) radarLayoutEl.hidden = !radar;
 
     // Highlight the chosen button in Settings.
-    document.querySelectorAll(".layout-btn").forEach(btn => {
+    document.querySelectorAll(".layout-btn[data-layout]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.layout === savedLayout());
+    });
+    document.querySelectorAll(".zoom-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.zoom === radarView());
     });
 
     // Only the radar for this layout runs (none in Seasonal),
@@ -989,12 +1006,23 @@ function applyLayout() {
     }
 }
 
-document.querySelectorAll(".layout-btn").forEach(btn => {
+document.querySelectorAll(".layout-btn[data-layout]").forEach(btn => {
     btn.addEventListener("click", () => {
         userSettings.dashboard = userSettings.dashboard || {};
         userSettings.dashboard.layout = btn.dataset.layout;
         saveSettings();
         applyLayout();
+    });
+});
+
+// Radar View: Close / Regional / Wide. Moves the radar that's
+// showing to the new zoom without reloading it.
+document.querySelectorAll(".zoom-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        setSetting("radar.view", btn.dataset.zoom);
+        document.querySelectorAll(".zoom-btn").forEach(b =>
+            b.classList.toggle("active", b === btn));
+        loadRadar();
     });
 });
 
