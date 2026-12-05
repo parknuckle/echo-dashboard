@@ -1366,6 +1366,11 @@ body.layout-seasonal .dashboard {
     cursor: pointer;
 }
 
+/* Classic: centered on the bottom bar. */
+body:not(.layout-seasonal):not(.layout-radar) .alert-banner {
+    bottom: 38px;
+}
+
 body.layout-seasonal .alert-banner,
 body.layout-radar .alert-banner {
     top: calc(var(--u) * 2.2);
