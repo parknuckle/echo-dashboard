@@ -1581,3 +1581,11 @@ body.has-alert.layout-radar #fullscreen-btn {
 body.night-on #fullscreen-btn {
     display: none !important;
 }
+
+/* Night mode: alert banner centered at the top. */
+body.night-on .alert-banner {
+    top: calc(var(--u) * 2.2);
+    bottom: auto;
+    left: 50%;
+    max-width: 70vw;
+}
