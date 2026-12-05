@@ -11,7 +11,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SkyPanel</title>
-    <link rel="stylesheet" href="css/style.css?v=1.4.0">
+    <link rel="stylesheet" href="css/style.css?v=1.5.0">
 </head>
 
 <body>
@@ -64,7 +64,7 @@
             </button>
 
             <div class="welcome-version">
-                Version 1.4.0
+                Version 1.5.0
             </div>
 
         </div>
@@ -89,10 +89,30 @@
             </div>
 
             <div class="settings-section">
-                <div class="settings-heading">RADAR</div>
+                <div class="settings-heading">WEATHER ALERTS</div>
                 <div class="settings-row">
-                    <span>Radar Settings</span>
-                    <span class="settings-value">Default</span>
+                    <span>Severe Weather Alerts</span>
+                    <button class="toggle-btn" data-setting="alerts.enabled" data-default="on">On</button>
+                </div>
+                <div class="settings-row">
+                    <span>Show Radar During Storms</span>
+                    <button class="toggle-btn" data-setting="alerts.autoRadar" data-default="on">On</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-heading">NIGHT MODE</div>
+                <div class="settings-row">
+                    <span>Dim Clock at Night</span>
+                    <button class="toggle-btn" data-setting="night.enabled" data-default="off">Off</button>
+                </div>
+                <div class="settings-row night-hours">
+                    <span>Hours</span>
+                    <span class="hours-pick">
+                        <select id="night-start" aria-label="Night mode starts"></select>
+                        <span>to</span>
+                        <select id="night-end" aria-label="Night mode ends"></select>
+                    </span>
                 </div>
             </div>
 
@@ -109,7 +129,7 @@
                 <div class="settings-heading">ABOUT</div>
                 <div class="settings-row">
                     <span>SkyPanel</span>
-                    <span class="settings-value">Version 1.4.0</span>
+                    <span class="settings-value">Version 1.5.0</span>
                 </div>
             </div>
         </div>
@@ -265,6 +285,30 @@
 
 
     <!-- SEASONAL LAYOUT (Settings → Layout → Seasonal). Filled by js/seasonal.js -->
+    <!-- WEATHER ALERT banner (js/alerts.js), on every layout -->
+    <button id="alert-banner" class="alert-banner" hidden></button>
+
+    <div id="alert-detail" class="alert-detail" hidden>
+        <div class="alert-detail-panel">
+            <button id="alert-detail-close" aria-label="Close">✕</button>
+            <div class="alert-detail-heading">WEATHER ALERTS</div>
+            <div id="alert-detail-list"></div>
+            <div class="alert-detail-source">From the National Weather Service</div>
+        </div>
+    </div>
+
+    <!-- NIGHT MODE (js/night.js) -->
+    <div id="night" class="night" hidden>
+        <div id="night-box" class="night-box">
+            <div class="night-clock"><span id="night-time">--:--</span><span id="night-ampm"></span></div>
+            <div class="night-weather">
+                <span id="night-icon"></span><span id="night-temp">--°</span>
+                <span id="night-low"></span>
+            </div>
+            <div id="night-date" class="night-date"></div>
+        </div>
+    </div>
+
     <!-- RADAR LAYOUT: full-screen radar with a small info panel -->
     <div id="radar-layout" class="radar-layout" hidden>
         <iframe id="radarFrameFull" title="Radar" frameborder="0"></iframe>
@@ -376,12 +420,14 @@
 
     </div>
 
-    <script src="js/config.js?v=1.4.0"></script>
-    <script src="js/weather.js?v=1.4.0"></script>
-    <script src="js/vendor/qrcode.js?v=1.4.0"></script>
-    <script src="js/seasonal.js?v=1.4.0"></script>
-    <script src="js/app.js?v=1.4.0"></script>
-    <script src="js/keep.js?v=1.4.0"></script>   
+    <script src="js/config.js?v=1.5.0"></script>
+    <script src="js/weather.js?v=1.5.0"></script>
+    <script src="js/vendor/qrcode.js?v=1.5.0"></script>
+    <script src="js/seasonal.js?v=1.5.0"></script>
+    <script src="js/alerts.js?v=1.5.0"></script>
+    <script src="js/night.js?v=1.5.0"></script>
+    <script src="js/app.js?v=1.5.0"></script>
+    <script src="js/keep.js?v=1.5.0"></script>   
 
 </body>
 </html>
