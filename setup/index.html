@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set up SkyPanel</title>
+    <meta name="description" content="How to keep SkyPanel showing all the time on an Echo Show, Fire tablet, Android tablet or iPad.">
+    <meta name="theme-color" content="#0b1120">
+    <link rel="icon" type="image/png" href="../assets/icons/favicon-64.png">
+    <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #141d33;
+            --line: rgba(255, 255, 255, .10);
+            --text: #e8eef6;
+            --muted: #9fb3c8;
+            --accent: #5aa9ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 17px;
+            line-height: 1.55;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        .page {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 28px 20px 60px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 6px;
+        }
+
+        header img {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            line-height: 1.15;
+        }
+
+        .lead {
+            margin: 14px 0 22px;
+            color: var(--muted);
+        }
+
+        .picker {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .picker a {
+            display: block;
+            padding: 14px 16px;
+            font-weight: 700;
+            color: var(--text);
+            text-decoration: none;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+        }
+
+        .picker a span {
+            display: block;
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        section {
+            margin-top: 18px;
+            padding: 22px 22px 8px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+        }
+
+        h2 {
+            margin: 0 0 4px;
+            font-size: 24px;
+        }
+
+        h3 {
+            margin: 22px 0 6px;
+            font-size: 18px;
+            color: var(--accent);
+        }
+
+        .sub {
+            margin: 0 0 8px;
+            color: var(--muted);
+        }
+
+        ol, ul {
+            padding-left: 22px;
+            margin: 8px 0 14px;
+        }
+
+        li { margin: 6px 0; }
+
+        .say {
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .note {
+            margin: 12px 0 16px;
+            padding: 12px 14px;
+            font-size: 15px;
+            color: var(--muted);
+            background: rgba(90, 169, 255, .08);
+            border-left: 4px solid var(--accent);
+            border-radius: 8px;
+        }
+
+        .note b { color: var(--text); }
+
+        a { color: var(--accent); }
+
+        .start {
+            display: inline-block;
+            margin-top: 26px;
+            padding: 14px 22px;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+            background: #2f7bf0;
+            border-radius: 14px;
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 480px) {
+            .picker { grid-template-columns: 1fr; }
+            section { padding: 18px 16px 6px; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+
+        <header>
+            <img src="../assets/icons/icon-192.png" alt="">
+            <h1>Set up SkyPanel</h1>
+        </header>
+
+        <p class="lead">
+            SkyPanel runs in the web browser, so there's nothing to install.
+            These steps keep it showing all day on your device.
+            Pick yours:
+        </p>
+
+        <nav class="picker">
+            <a href="#echo">Echo Show<span>Silk browser</span></a>
+            <a href="#fire">Fire tablet<span>Amazon</span></a>
+            <a href="#android">Android tablet<span>Samsung, Lenovo and others</span></a>
+            <a href="#ipad">iPad<span>Apple</span></a>
+        </nav>
+
+        <!-- ================= ECHO SHOW ================= -->
+        <section id="echo">
+            <h2>Echo Show</h2>
+            <p class="sub">Uses the Silk web browser that comes on the Echo Show.</p>
+
+            <h3>1. Open SkyPanel</h3>
+            <ol>
+                <li>Say <span class="say">"Alexa, open Silk."</span></li>
+                <li>Tap the address bar, type <b>skypanel.net</b> and go.</li>
+                <li>Choose your location (ZIP code or "Use My Current Location").</li>
+                <li>Tap the screen once to go full screen.</li>
+            </ol>
+            <p>
+                Silk remembers the last page it showed, so from now on
+                <span class="say">"Alexa, open Silk"</span> brings SkyPanel
+                straight back.
+            </p>
+
+            <h3>2. Make a "Show SkyPanel" routine</h3>
+            <p>So you can bring it back with one phrase, after Alexa uses the screen or the power goes out.</p>
+            <ol>
+                <li>Open the <b>Alexa app</b> on your phone and go to <b>More → Routines</b>, then tap <b>+</b>.</li>
+                <li>Name it <b>Show SkyPanel</b>.</li>
+                <li><b>When this happens:</b> choose <b>Voice</b> and type <b>show SkyPanel</b>.</li>
+                <li><b>Add action:</b> choose <b>Custom</b> and type <b>open Silk</b>.</li>
+                <li>Under <b>From</b> (or "Alexa will respond from"), pick the Echo Show that shows SkyPanel, then save.</li>
+            </ol>
+            <p>Now saying <span class="say">"Alexa, show SkyPanel"</span> puts it back on the screen.</p>
+
+            <h3>3. Optional: bring it back on a schedule</h3>
+            <p>
+                Make a second routine the same way, but for <b>When this happens</b>
+                choose <b>Schedule</b> (for example every day at 6:00 AM).
+                SkyPanel then comes back by itself each morning, even after an
+                overnight power outage.
+            </p>
+
+            <div class="note">
+                <b>Staying on:</b> SkyPanel includes a keep-alive that stops the
+                Echo from closing Silk after a few minutes. It has been tested on
+                the Echo Show 8. The newer 2025 Echo Show 8 and Echo Show 11 also
+                have Silk, but haven't been tested yet. If Alexa takes over the
+                screen (a timer, a question, a call), SkyPanel may close;
+                <span class="say">"Alexa, show SkyPanel"</span> brings it back.
+            </div>
+        </section>
+
+        <!-- ================= FIRE TABLET ================= -->
+        <section id="fire">
+            <h2>Fire tablet</h2>
+            <p class="sub">Uses the Silk browser that comes on Fire tablets.</p>
+
+            <h3>1. Open SkyPanel</h3>
+            <ol>
+                <li>Open <b>Silk</b> and go to <b>skypanel.net</b>.</li>
+                <li>Choose your location, then tap the screen once to go full screen.</li>
+                <li>Optional: in Silk's menu, choose <b>Add to Home Screen</b> (if offered) to get a SkyPanel icon.</li>
+            </ol>
+            <p>SkyPanel asks the tablet to keep its screen on while it's showing.</p>
+
+            <h3>2. Backup: keep the screen awake while charging</h3>
+            <p>If the screen still turns off, turn on "Stay awake":</p>
+            <ol>
+                <li>Keep the tablet plugged in.</li>
+                <li>Go to <b>Settings → Device Options → About Fire Tablet</b> and tap <b>Serial Number</b> 7 times. This turns on Developer Options.</li>
+                <li>Go back to <b>Device Options → Developer Options</b> and turn on <b>Stay awake</b>.</li>
+            </ol>
+        </section>
+
+        <!-- ================= ANDROID ================= -->
+        <section id="android">
+            <h2>Android tablet</h2>
+            <p class="sub">Samsung, Lenovo, Google and others, using Chrome.</p>
+
+            <h3>1. Add SkyPanel to your home screen</h3>
+            <ol>
+                <li>Open <b>Chrome</b> and go to <b>skypanel.net</b>. Choose your location.</li>
+                <li>Tap Chrome's <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>).</li>
+                <li>Open SkyPanel from its new icon. It runs full screen, like an app.</li>
+            </ol>
+            <p>SkyPanel asks the tablet to keep its screen on while it's showing.</p>
+
+            <h3>2. Backup: keep the screen awake while charging</h3>
+            <p>If the screen still turns off (menu names vary a little by brand):</p>
+            <ol>
+                <li>Keep the tablet plugged in.</li>
+                <li>Go to <b>Settings → About tablet</b> (on some tablets, <b>Software information</b>) and tap <b>Build number</b> 7 times to turn on Developer options.</li>
+                <li>Go to <b>Settings → Developer options</b> (sometimes under <b>System</b>) and turn on <b>Stay awake</b>.</li>
+            </ol>
+            <p>Or simply set <b>Settings → Display → Screen timeout</b> to the longest time offered.</p>
+        </section>
+
+        <!-- ================= IPAD ================= -->
+        <section id="ipad">
+            <h2>iPad</h2>
+            <p class="sub">Using Safari.</p>
+
+            <h3>1. Add SkyPanel to your Home Screen</h3>
+            <ol>
+                <li>Open <b>Safari</b> and go to <b>skypanel.net</b>. Choose your location.</li>
+                <li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>
+                <li>Open SkyPanel from its new icon. It runs without the Safari address bar.</li>
+            </ol>
+
+            <h3>2. Keep the screen on</h3>
+            <p>
+                On iPadOS 16.4 or newer, SkyPanel asks the iPad to keep its screen
+                on while it's showing. On older iPads, or as a backup:
+            </p>
+            <ol>
+                <li>Keep the iPad plugged in.</li>
+                <li>Go to <b>Settings → Display &amp; Brightness → Auto-Lock</b> and choose <b>Never</b>.</li>
+            </ol>
+
+            <h3>Optional: lock the iPad to SkyPanel</h3>
+            <p>
+                <b>Guided Access</b> keeps the iPad on SkyPanel so nobody switches
+                apps by accident: turn it on in <b>Settings → Accessibility →
+                Guided Access</b>, open SkyPanel, then triple-click the top (or
+                Home) button to start it.
+            </p>
+        </section>
+
+        <!-- ================= TIPS ================= -->
+        <section id="tips">
+            <h2>Good to know</h2>
+            <ul>
+                <li><b>Plug it in.</b> SkyPanel is meant to run all day, so keep the device charging.</li>
+                <li><b>Night mode:</b> in SkyPanel's Settings (gear icon), turn on Night Mode for a dim clock overnight.</li>
+                <li><b>Weather alerts</b> from the National Weather Service show automatically. During storm warnings SkyPanel can switch to the radar by itself.</li>
+                <li><b>US only for now.</b> Weather, alerts and radar come from the National Weather Service and NOAA.</li>
+                <li><b>Something not updating?</b> Reload the page. Settings → About shows the version you have.</li>
+            </ul>
+        </section>
+
+        <a class="start" href="/">Open SkyPanel →</a>
+
+        <footer>
+            SkyPanel · <a href="https://skypanel.net">skypanel.net</a> ·
+            Making old screens useful again.
+        </footer>
+
+    </div>
+</body>
+
+</html>
