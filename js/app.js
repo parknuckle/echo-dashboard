@@ -204,6 +204,8 @@ function updateClock() {
 
 function updateLocationDisplay() {
 
+    updateRadarOverlayPlace();
+
     const locationElement =
         document.getElementById("location");
 
@@ -543,6 +545,9 @@ async function loadWeather() {
         document.getElementById("sunrise").textContent =
             "🌅 Sunrise " + data.sunrise;
 
+        // Radar layout's small weather panel.
+        updateRadarOverlayWeather(data);
+
         // Seasonal layout (also kept up to date while hidden, so
         // switching layouts shows current weather right away).
         if (window.SkySeasonal) {
@@ -629,10 +634,25 @@ function fadeForecast(data) {
 // ==========================================================
 // RADAR
 // ==========================================================
+function radarSource() {
+    const fromUrl = new URLSearchParams(location.search).get("radar");
+    const source = fromUrl || CONFIG.radarSource || "noaa";
+    return source === "rainviewer" ? "rainviewer" : "noaa";
+}
+
+// The radar frame for the current layout: the window in Classic,
+// the whole screen in Radar, none in Seasonal.
+function activeRadarFrame() {
+    const layout = currentLayout();
+    if (layout === "classic") return document.getElementById("radarFrame");
+    if (layout === "radar") return document.getElementById("radarFrameFull");
+    return null;
+}
+
 function loadRadar() {
 
-    // The Seasonal layout has no radar.
-    if (currentLayout() === "seasonal") return;
+    const radarFrame = activeRadarFrame();
+    if (!radarFrame) return;
 
     const latitude =
         userSettings.location.latitude ?? CONFIG.latitude;
@@ -640,15 +660,48 @@ function loadRadar() {
     const longitude =
         userSettings.location.longitude ?? CONFIG.longitude;
 
-    // ------------------------------------------------------
-    // RainViewer iframe (the radar currently in use).
-    // Point it at the saved location instead of the
-    // Corning coordinates written into index.html.
-    // ------------------------------------------------------
-    const radarFrame =
-        document.getElementById("radarFrame");
+    const lat = Number(latitude).toFixed(4);
+    const lon = Number(longitude).toFixed(4);
 
-    if (radarFrame) {
+    // ------------------------------------------------------
+    // SkyPanel Radar (NOAA), from the separate Radar Lab build.
+    // ------------------------------------------------------
+    if (radarSource() === "noaa") {
+
+        const zoom = CONFIG.radarZoom || 7;
+        const base = CONFIG.radarUrl || "https://radar.skypanel.net/";
+        const where = lat + "," + lon;
+
+        radarFrame.classList.add("radar-noaa");
+
+        // Already showing SkyPanel Radar: just move the map, which
+        // keeps the radar running instead of reloading it.
+        if (radarFrame.dataset.source === "noaa" && radarFrame.contentWindow) {
+            if (radarFrame.dataset.where !== where) {
+                radarFrame.contentWindow.postMessage({
+                    type: "skypanel-radar-location",
+                    lat: Number(lat), lon: Number(lon), zoom: zoom
+                }, "*");
+                radarFrame.dataset.where = where;
+            }
+            return;
+        }
+
+        // In Classic the NOW box covers the bottom-left corner,
+        // so the radar's time label goes top right there.
+        const timeCorner = radarFrame.id === "radarFrame" ? "&time=tr" : "";
+        radarFrame.src = base + "?embed=1&lat=" + lat + "&lon=" + lon + "&zoom=" + zoom + timeCorner;
+        radarFrame.dataset.source = "noaa";
+        radarFrame.dataset.where = where;
+        return;
+    }
+
+    // ------------------------------------------------------
+    // RainViewer (fallback).
+    // ------------------------------------------------------
+    radarFrame.classList.remove("radar-noaa");
+
+    {
 
         const rainViewerUrl =
             "https://www.rainviewer.com/map.html" +
@@ -662,12 +715,19 @@ function loadRadar() {
         if (radarFrame.src !== rainViewerUrl) {
             radarFrame.src = rainViewerUrl;
         }
+        radarFrame.dataset.source = "rainviewer";
 
     }
 
-    // The radar is the RainViewer iframe for now. A self-built
-    // radar is being developed separately in SkyPanel Radar Lab.
+}
 
+// Stop a radar frame (layout switched away) so the Echo isn't
+// downloading radar it can't show.
+function unloadRadar(frame) {
+    if (!frame || !frame.getAttribute("src")) return;
+    frame.removeAttribute("src");
+    delete frame.dataset.source;
+    delete frame.dataset.where;
 }
 
 // ==========================================================
@@ -838,40 +898,42 @@ if (changeLocationBtn) {
 }
 
 // ==========================================================
-// LAYOUT (Settings → Layout): "classic" or "seasonal"
+// LAYOUT (Settings → Layout): "classic", "seasonal" or "radar"
 // ==========================================================
 
+const LAYOUTS = ["classic", "seasonal", "radar"];
+
 function currentLayout() {
-    return userSettings.dashboard && userSettings.dashboard.layout === "seasonal"
-        ? "seasonal"
-        : "classic";
+    const chosen = userSettings.dashboard && userSettings.dashboard.layout;
+    return LAYOUTS.includes(chosen) ? chosen : "classic";
 }
 
 function applyLayout() {
 
     const layout = currentLayout();
     const seasonal = layout === "seasonal";
+    const radar = layout === "radar";
 
     document.body.classList.toggle("layout-seasonal", seasonal);
+    document.body.classList.toggle("layout-radar", radar);
 
     const seasonalEl = document.getElementById("seasonal");
     if (seasonalEl) seasonalEl.hidden = !seasonal;
+
+    const radarLayoutEl = document.getElementById("radar-layout");
+    if (radarLayoutEl) radarLayoutEl.hidden = !radar;
 
     // Highlight the chosen button in Settings.
     document.querySelectorAll(".layout-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.layout === layout);
     });
 
-    // The Seasonal layout has no radar: don't load it there,
-    // which saves the Echo some work. Load it again for Classic.
-    const radarFrame = document.getElementById("radarFrame");
-    if (radarFrame) {
-        if (seasonal) {
-            radarFrame.removeAttribute("src");
-        } else if (userSettings.onboardingComplete) {
-            loadRadar();
-        }
-    }
+    // Only the radar for this layout runs (none in Seasonal),
+    // which saves the Echo some work.
+    if (layout !== "classic") unloadRadar(document.getElementById("radarFrame"));
+    if (layout !== "radar") unloadRadar(document.getElementById("radarFrameFull"));
+    if (layout !== "seasonal" && userSettings.onboardingComplete) loadRadar();
+    if (radar) updateRadarOverlayClock();
 
     if (seasonal && window.SkySeasonal) {
         window.SkySeasonal.applySeason();
@@ -888,7 +950,34 @@ document.querySelectorAll(".layout-btn").forEach(btn => {
     });
 });
 
-// The Seasonal layout's gear buttons open the same Settings.
+// Radar layout: small clock / temperature / location panel.
+function updateRadarOverlayClock() {
+    const t = document.getElementById("r-time");
+    if (!t) return;
+    const clock = new Date().toLocaleTimeString([], {
+        hour: "numeric", minute: "2-digit", hour12: true
+    });
+    const [timePart, ampm] = clock.split(" ");
+    t.textContent = timePart;
+    const a = document.getElementById("r-ampm");
+    if (a) a.textContent = ampm || "";
+}
+
+function updateRadarOverlayWeather(data) {
+    const icon = document.getElementById("r-icon");
+    const temp = document.getElementById("r-temp");
+    if (!icon || !temp || !data || !data.current) return;
+    icon.textContent = weatherDescription(data.current.code, data.current.isDay).split(" ")[0];
+    temp.textContent = data.current.temp !== null && data.current.temp !== undefined
+        ? Math.round(data.current.temp) + "°" : "--°";
+}
+
+function updateRadarOverlayPlace() {
+    const place = document.getElementById("r-place");
+    if (place) place.textContent = userSettings.location.name || CONFIG.city;
+}
+
+// The Seasonal and Radar layouts' gear buttons open the same Settings.
 document.querySelectorAll(".s-gear").forEach(btn => {
     btn.addEventListener("click", () => {
         if (settingsOverlay) settingsOverlay.style.display = "flex";
@@ -1030,11 +1119,13 @@ function startDashboard() {
         if (window.SkySeasonal && currentLayout() === "seasonal") {
             window.SkySeasonal.tick();
         }
+        if (currentLayout() === "radar") updateRadarOverlayClock();
     }, 1000);
 
     updateLocationDisplay();
     loadWeather();
-    if (currentLayout() === "classic") loadRadar();
+    updateRadarOverlayPlace();
+    loadRadar();
     setInterval(loadWeather, 10 * 60 * 1000);
 
     setInterval(rotateHeader, 45000);

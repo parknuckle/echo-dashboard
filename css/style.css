@@ -351,6 +351,105 @@ body {
     display: block;
 }
 
+/* SkyPanel Radar can't be dragged or zoomed (embed mode), so
+   taps go to the page underneath: tap-to-fullscreen keeps working. */
+#radarFrame.radar-noaa,
+#radarFrameFull.radar-noaa {
+    pointer-events: none;
+}
+
+/* ==========================================================
+   RADAR LAYOUT (Settings → Layout → Radar)
+   Full-screen radar with a small clock / weather panel.
+   ========================================================== */
+body.layout-radar .dashboard {
+    display: none;
+}
+
+.radar-layout[hidden] {
+    display: none;
+}
+
+.radar-layout {
+    --u: min(1vh, 0.62vw);
+    position: fixed;
+    inset: 0;
+    background: #0b1120;
+    color: #fff;
+    overflow: hidden;
+}
+
+#radarFrameFull {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+/* Top left: the radar's own time label is bottom left and its
+   map credit bottom right. */
+.r-info {
+    position: absolute;
+    top: calc(var(--u) * 2.5);
+    left: calc(var(--u) * 2.5);
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 2.4) calc(var(--u) * 1.4);
+    border-radius: calc(var(--u) * 1.8);
+    background: rgba(14, 16, 22, .80);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, .18);
+    box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(0, 0, 0, .30);
+    pointer-events: none;
+}
+
+.r-clock {
+    font-size: calc(var(--u) * 8);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.01em;
+}
+
+#r-ampm {
+    margin-left: .2em;
+    font-size: .42em;
+    font-weight: 600;
+}
+
+.r-weather {
+    margin-top: calc(var(--u) * .9);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * .8);
+    font-size: calc(var(--u) * 3);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#r-temp {
+    font-size: 1.15em;
+}
+
+.r-sep {
+    opacity: .6;
+}
+
+#r-place {
+    font-weight: 500;
+    opacity: .9;
+}
+
+.r-gear {
+    position: absolute;
+    top: calc(var(--u) * 2.5);
+    right: calc(var(--u) * 2.5);
+    font-size: calc(var(--u) * 3.8);
+    padding: calc(var(--u) * .7) calc(var(--u) * 1.3);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
 /* ==========================================================
    WEEKLY FORECAST
    ========================================================== */
@@ -457,7 +556,8 @@ body {
 }
 
 /* Seasonal: centered at the top, clear of the logo and clock. */
-body.layout-seasonal #fullscreen-btn {
+body.layout-seasonal #fullscreen-btn,
+body.layout-radar #fullscreen-btn {
     top: calc(min(1vh, .62vw) * 2);
     left: 50%;
     right: auto;
