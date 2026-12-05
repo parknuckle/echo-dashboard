@@ -10,7 +10,7 @@
    - The clock drifts slowly so no pixels stay lit in one spot.
    - Weather alerts still show on top of the night screen.
 
-   Testing: ?night=1 forces the night screen on.
+   Testing: ?night=1 shows the night screen for 5 minutes.
    ========================================================== */
 (function () {
 
@@ -20,7 +20,9 @@
     const DRIFT_EVERY_MS = 2 * 60 * 1000;
 
     const screen = document.getElementById("night");
-    const forced = /[?&]night=1/.test(location.search);
+    // ?night=1 previews night mode for 5 minutes.
+    const forcedAt = /[?&]night=1/.test((window.SKYPANEL_ORIGINAL_SEARCH || location.search)) ? Date.now() : 0;
+    const isForced = () => forcedAt && Date.now() - forcedAt < 5 * 60 * 1000;
 
     let settings = () => ({ enabled: false, start: 22, end: 6 });
     let suspended = () => false;
@@ -48,7 +50,7 @@
     function shouldShow(now) {
         if (Date.now() < peekUntil) return false;
         if (suspended()) return false;
-        if (forced) return true;
+        if (isForced()) return true;
         const s = settings();
         return !!(s && s.enabled && inWindow(now, Number(s.start), Number(s.end)));
     }
