@@ -202,7 +202,8 @@ function nwsIcon(iconUrl) {
 // One "points" lookup per location tells us which NWS forecast
 // grid and weather stations to use. It never changes, so it is
 // remembered on the device (one less request per refresh).
-const POINTS_KEY = "skyPanelNwsPoints";
+// "v2" also stores the station name; older saved copies are refreshed.
+const POINTS_KEY = "skyPanelNwsPoints2";
 
 async function nwsPoints(latitude, longitude) {
 
