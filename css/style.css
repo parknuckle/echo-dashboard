@@ -1378,6 +1378,12 @@ body.layout-radar .alert-banner {
     max-width: 46vw;
 }
 
+/* Seasonal: in the open space between the logo and the clock. */
+body.layout-seasonal .alert-banner {
+    left: 39%;
+    max-width: 40vw;
+}
+
 /* The Full Screen button moves out of the banner's way. */
 body.has-alert.layout-seasonal #fullscreen-btn,
 body.has-alert.layout-radar #fullscreen-btn {
