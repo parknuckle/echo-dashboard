@@ -87,9 +87,12 @@ function round(n) {
     return (n === null || n === undefined || isNaN(n)) ? null : Math.round(n);
 }
 
-async function getJson(url) {
+async function getJson(url, fresh) {
+    // fresh: always ask the server; never reuse a copy the browser
+    // saved earlier (Safari can hold on to "latest" readings).
     const response = await fetch(url, {
-        headers: { Accept: "application/geo+json, application/json" }
+        headers: { Accept: "application/geo+json, application/json" },
+        cache: fresh ? "no-store" : "default"
     });
     if (!response.ok) {
         const error = new Error(url.split("?")[0] + " -> HTTP " + response.status);
@@ -215,9 +218,11 @@ async function nwsPoints(latitude, longitude) {
     const p = (await getJson("https://api.weather.gov/points/" + key)).properties;
 
     let station = null;
+    let stationName = "";
     try {
         const stations = await getJson(p.observationStations);
         station = stations.features[0].properties.stationIdentifier;
+        stationName = stations.features[0].properties.name || "";
     } catch (e) {
         // No station: "right now" will come from the hourly forecast.
     }
@@ -226,6 +231,7 @@ async function nwsPoints(latitude, longitude) {
         hourly: p.forecastHourly,
         daily: p.forecast,
         station: station,
+        stationName: stationName,
         timeZone: p.timeZone
     };
 
@@ -261,11 +267,11 @@ const nws = {
         const points = await nwsPoints(latitude, longitude);
 
         const [hourlyData, dailyData, obs] = await Promise.all([
-            getJson(points.hourly),
+            getJson(points.hourly, true),
             nwsDaily(points.daily),
             points.station
                 ? getJson("https://api.weather.gov/stations/" + points.station +
-                          "/observations/latest").then(d => d.properties).catch(() => null)
+                          "/observations/latest", true).then(d => d.properties).catch(() => null)
                 : Promise.resolve(null)
         ]);
 
@@ -311,6 +317,12 @@ const nws = {
                     ? compass(obs.windDirection.value)
                     : (nowPeriod.windDirection || "")
             };
+            // Where "right now" came from (shown in Settings → About).
+            current.source = {
+                kind: "station",
+                name: points.stationName || points.station,
+                at: obs.timestamp
+            };
         } else {
             current = {
                 temp: round(nowPeriod.temperature),
@@ -320,6 +332,12 @@ const nws = {
                 wind: round(parseFloat(nowPeriod.windSpeed)),
                 humidity: round(nowPeriod.relativeHumidity && nowPeriod.relativeHumidity.value),
                 windDir: nowPeriod.windDirection || ""
+            };
+            current.source = {
+                kind: "forecast",
+                why: !points.station ? "no station"
+                    : !obs ? "station didn't answer"
+                    : "station reading too old"
             };
         }
 

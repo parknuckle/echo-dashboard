@@ -562,6 +562,18 @@ async function loadWeather() {
         document.getElementById("sunrise").textContent =
             "🌅 Sunrise " + data.sunrise;
 
+        // Settings → About: where the temperature comes from.
+        const sourceEl = document.getElementById("temp-source");
+        const src = data.current && data.current.source;
+        if (sourceEl && src) {
+            if (src.kind === "station") {
+                const at = new Date(src.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                sourceEl.textContent = src.name + ", " + at;
+            } else {
+                sourceEl.textContent = "NWS hourly forecast (" + src.why + ")";
+            }
+        }
+
         // Radar layout's small weather panel, and night mode.
         updateRadarOverlayWeather(data);
         if (window.SkyNight) window.SkyNight.update(data);
