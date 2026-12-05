@@ -1097,8 +1097,10 @@ function updateRadarOverlayPlace() {
     if (place) place.textContent = userSettings.location.name || CONFIG.city;
 }
 
-// The Seasonal and Radar layouts' gear buttons open the same Settings.
-document.querySelectorAll(".s-gear").forEach(btn => {
+// The Seasonal and Radar layouts' gear buttons open the same
+// Settings. In Radar, tapping the clock panel does too (a bigger
+// target over the map).
+document.querySelectorAll(".s-gear, .r-info").forEach(btn => {
     btn.addEventListener("click", () => {
         syncSettingsControls();
         if (settingsOverlay) settingsOverlay.style.display = "flex";
