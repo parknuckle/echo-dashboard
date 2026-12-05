@@ -76,8 +76,10 @@ All free for commercial use unless noted.
 
 **Next**
 1. Test on old tablets (Fire, iPad, Android) and fix what turns up: older browsers, portrait screens, a fallback radar for devices that can't run the map.
-2. Holiday themes (Christmas, Halloween, Fourth of July and more), swapped in by date.
-3. Auto-rotate between layouts.
+2. **Pre-set setup link:** a family member enters a ZIP code and layout and gets a link (like `skypanel.net/?zip=14830`) or QR code; the tablet that opens it is set up with no typing. Useful before the paid version exists.
+3. **"Share with family" button** in Settings: a QR code to set up another screen the same way.
+4. Holiday themes (Christmas, Halloween, Fourth of July and more), swapped in by date.
+5. Auto-rotate between layouts.
 
 **Paid version (planned, built after tablet testing)**
 
@@ -86,13 +88,21 @@ All free for commercial use unless noted.
   - a small "SkyPanel Free" tag in a corner (tap for the unlock code)
   - a friendly unlock card about once an hour for ~15 seconds, closable
   - locked extras shown with a lock icon in Settings
-- **SkyPanel Plus, one-time $4.99:** Seasonal, Radar layout, night mode, holiday themes and future extras. Covers a few devices per household.
+- **SkyPanel Plus, one-time $4.99:** Seasonal, Radar layout, night mode, holiday themes and future extras.
+- **One price, every room:** a purchase unlocks up to 5 screens in the home (kitchen, bedroom, Grandma's room). No per-device costs, so this is pure goodwill.
+- **Gifts:**
+  - *Buy as a gift:* the buyer pays on their phone and gets a gift code instead of unlocking their own device.
+  - *Printable gift card:* QR code plus a short message ("Your new weather station. Scan me.") to tuck in a card or tape to the tablet.
+  - *Pre-set gift link:* the giver enters the recipient's ZIP and layout, so the gift opens fully set up and already unlocked.
+  - Pitch: *"Give an old tablet a new job. A $5 gift that shows Grandma's weather, radar and storm alerts all day, with nothing for her to set up."* Promote around the holidays, birthdays and Grandparents Day.
 - **Unlock flow:** the device shows a QR code and short code; the buyer pays on their phone; the device unlocks itself. No license key typing on an Echo.
 - **Behind the scenes:**
   - a small Cloudflare Worker (free plan) records purchases and unlocks devices
   - a payment company that handles sales tax (Paddle, Polar or Creem; Lemon Squeezy is shutting down)
   - the code moves to a private repo with Cloudflare hosting before charging
 - **Needed from the owner:** Cloudflare account, payment company account, Terms / Privacy / Refund pages (drafted, then reviewed by someone qualified).
+
+**Marketing (when ready):** short demo videos (YouTube Shorts, TikTok, Reels), Echo Show and Fire tablet Facebook groups, Reddit as the maker (follow each community's rules), tech writers who cover uses for old tablets, Product Hunt. Launch before spring storm season. Early users get SkyPanel Plus free for life. Needs first: tablet testing, a front page with screenshots, a demo video. Skip paid ads at first.
 
 **Later ideas:** air quality (AirNow, needs a free key and the Worker), estimated allergy risk.
 
