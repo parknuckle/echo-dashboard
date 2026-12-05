@@ -24,8 +24,25 @@ let userSettings = {
     units: {},
     radar: {},
     dashboard: {},
-    theme: {}
+    theme: {},
+    alerts: {},
+    night: {}
 };
+
+// Read a setting like "alerts.enabled", with a default for
+// settings saved before it existed.
+function setting(path, fallback) {
+    const [group, key] = path.split(".");
+    const value = userSettings[group] && userSettings[group][key];
+    return value === undefined || value === null ? fallback : value;
+}
+
+function setSetting(path, value) {
+    const [group, key] = path.split(".");
+    userSettings[group] = userSettings[group] || {};
+    userSettings[group][key] = value;
+    saveSettings();
+}
 
 function loadSettings() {
 
@@ -545,8 +562,9 @@ async function loadWeather() {
         document.getElementById("sunrise").textContent =
             "🌅 Sunrise " + data.sunrise;
 
-        // Radar layout's small weather panel.
+        // Radar layout's small weather panel, and night mode.
         updateRadarOverlayWeather(data);
+        if (window.SkyNight) window.SkyNight.update(data);
 
         // Seasonal layout (also kept up to date while hidden, so
         // switching layouts shows current weather right away).
@@ -827,6 +845,7 @@ function finishLocationScreen() {
             updateLocationDisplay();
             loadWeather();
             loadRadar();
+            if (window.SkyAlerts) window.SkyAlerts.refresh();
 
         });
 
@@ -903,9 +922,23 @@ if (changeLocationBtn) {
 
 const LAYOUTS = ["classic", "seasonal", "radar"];
 
-function currentLayout() {
+// The layout chosen in Settings.
+function savedLayout() {
     const chosen = userSettings.dashboard && userSettings.dashboard.layout;
     return LAYOUTS.includes(chosen) ? chosen : "classic";
+}
+
+// A storm warning is on and "Show Radar During Storms" is on.
+function stormRadarOn() {
+    return !!(window.SkyAlerts &&
+        setting("alerts.enabled", true) &&
+        setting("alerts.autoRadar", true) &&
+        window.SkyAlerts.stormActive());
+}
+
+// The layout on screen: the saved one, or Radar during storms.
+function currentLayout() {
+    return stormRadarOn() ? "radar" : savedLayout();
 }
 
 function applyLayout() {
@@ -914,6 +947,7 @@ function applyLayout() {
     const seasonal = layout === "seasonal";
     const radar = layout === "radar";
 
+    document.body.dataset.layout = layout;
     document.body.classList.toggle("layout-seasonal", seasonal);
     document.body.classList.toggle("layout-radar", radar);
 
@@ -925,7 +959,7 @@ function applyLayout() {
 
     // Highlight the chosen button in Settings.
     document.querySelectorAll(".layout-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.layout === layout);
+        btn.classList.toggle("active", btn.dataset.layout === savedLayout());
     });
 
     // Only the radar for this layout runs (none in Seasonal),
@@ -947,6 +981,47 @@ document.querySelectorAll(".layout-btn").forEach(btn => {
         userSettings.dashboard.layout = btn.dataset.layout;
         saveSettings();
         applyLayout();
+    });
+});
+
+// ==========================================================
+// SETTINGS: alerts and night mode switches
+// ==========================================================
+
+function showToggle(btn) {
+    const on = setting(btn.dataset.setting, btn.dataset.default === "on");
+    btn.textContent = on ? "On" : "Off";
+    btn.classList.toggle("on", !!on);
+}
+
+document.querySelectorAll(".toggle-btn").forEach(btn => {
+    showToggle(btn);
+    btn.addEventListener("click", () => {
+        const on = !setting(btn.dataset.setting, btn.dataset.default === "on");
+        setSetting(btn.dataset.setting, on);
+        showToggle(btn);
+        if (btn.dataset.setting.startsWith("alerts.") && window.SkyAlerts) {
+            window.SkyAlerts.refresh();
+            applyLayout();
+        }
+        if (window.SkyNight) window.SkyNight.tick();
+    });
+});
+
+["night-start", "night-end"].forEach(id => {
+    const select = document.getElementById(id);
+    if (!select) return;
+    const key = id === "night-start" ? "night.start" : "night.end";
+    for (let hour = 0; hour < 24; hour++) {
+        const option = document.createElement("option");
+        option.value = String(hour);
+        option.textContent = window.SkyNight ? window.SkyNight.hourLabel(hour) : String(hour);
+        select.appendChild(option);
+    }
+    select.value = String(setting(key, id === "night-start" ? 22 : 6));
+    select.addEventListener("change", () => {
+        setSetting(key, Number(select.value));
+        if (window.SkyNight) window.SkyNight.tick();
     });
 });
 
@@ -1120,7 +1195,37 @@ function startDashboard() {
             window.SkySeasonal.tick();
         }
         if (currentLayout() === "radar") updateRadarOverlayClock();
+        if (window.SkyNight) window.SkyNight.tick();
     }, 1000);
+
+    // Weather alerts: check now, then every few minutes. When a
+    // storm warning starts or ends, switch to or from the radar.
+    if (window.SkyAlerts) {
+        window.SkyAlerts.onChange(() => {
+            if (currentLayout() !== document.body.dataset.layout) applyLayout();
+        });
+        window.SkyAlerts.start(
+            () => ({
+                latitude: userSettings.location.latitude ?? CONFIG.latitude,
+                longitude: userSettings.location.longitude ?? CONFIG.longitude
+            }),
+            () => setting("alerts.enabled", true)
+        );
+    }
+
+    // Night mode steps aside while a storm brings up the radar.
+    if (window.SkyNight) {
+        window.SkyNightIcon = current =>
+            weatherDescription(current.code, current.isDay).split(" ")[0];
+        window.SkyNight.start(
+            () => ({
+                enabled: setting("night.enabled", false),
+                start: setting("night.start", 22),
+                end: setting("night.end", 6)
+            }),
+            stormRadarOn
+        );
+    }
 
     updateLocationDisplay();
     loadWeather();
