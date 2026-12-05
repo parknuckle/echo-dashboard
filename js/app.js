@@ -889,6 +889,7 @@ const changeLocationBtn = document.getElementById("change-location-btn");
 if (settingsGear) {
     settingsGear.addEventListener("click", () => {
         if (settingsOverlay) {
+            syncSettingsControls();
             settingsOverlay.style.display = "flex";
         }
     });
@@ -948,6 +949,7 @@ function applyLayout() {
     const radar = layout === "radar";
 
     document.body.dataset.layout = layout;
+    syncSettingsControls();
     document.body.classList.toggle("layout-seasonal", seasonal);
     document.body.classList.toggle("layout-radar", radar);
 
@@ -994,8 +996,17 @@ function showToggle(btn) {
     btn.classList.toggle("on", !!on);
 }
 
+// Show the saved choices (called once settings are loaded and
+// whenever Settings opens).
+function syncSettingsControls() {
+    document.querySelectorAll(".toggle-btn").forEach(showToggle);
+    const start = document.getElementById("night-start");
+    const end = document.getElementById("night-end");
+    if (start) start.value = String(setting("night.start", 22));
+    if (end) end.value = String(setting("night.end", 6));
+}
+
 document.querySelectorAll(".toggle-btn").forEach(btn => {
-    showToggle(btn);
     btn.addEventListener("click", () => {
         const on = !setting(btn.dataset.setting, btn.dataset.default === "on");
         setSetting(btn.dataset.setting, on);
@@ -1018,7 +1029,6 @@ document.querySelectorAll(".toggle-btn").forEach(btn => {
         option.textContent = window.SkyNight ? window.SkyNight.hourLabel(hour) : String(hour);
         select.appendChild(option);
     }
-    select.value = String(setting(key, id === "night-start" ? 22 : 6));
     select.addEventListener("change", () => {
         setSetting(key, Number(select.value));
         if (window.SkyNight) window.SkyNight.tick();
@@ -1055,6 +1065,7 @@ function updateRadarOverlayPlace() {
 // The Seasonal and Radar layouts' gear buttons open the same Settings.
 document.querySelectorAll(".s-gear").forEach(btn => {
     btn.addEventListener("click", () => {
+        syncSettingsControls();
         if (settingsOverlay) settingsOverlay.style.display = "flex";
     });
 });
