@@ -80,6 +80,7 @@ All free for commercial use unless noted.
 3. **"Share with family" button** in Settings: a QR code to set up another screen the same way.
 4. Holiday themes (Christmas, Halloween, Fourth of July and more), swapped in by date.
 5. Auto-rotate between layouts.
+6. **Future radar:** after the last real radar frame, the loop continues a few hours into the NOAA HRRR model forecast (free, updated hourly, about 18 hours ahead), clearly labelled **FORECAST** so it isn't mistaken for real radar. Built and tested in Radar Lab first, then added to SkyPanel (a good SkyPanel Plus extra).
 
 **Paid version (planned, built after tablet testing)**
 
@@ -88,7 +89,7 @@ All free for commercial use unless noted.
   - a small "SkyPanel Free" tag in a corner (tap for the unlock code)
   - a friendly unlock card about once an hour for ~15 seconds, closable
   - locked extras shown with a lock icon in Settings
-- **SkyPanel Plus, one-time $4.99:** Seasonal, Radar layout, night mode, holiday themes and future extras.
+- **SkyPanel Plus, one-time $4.99:** Seasonal, Radar layout, night mode, holiday themes, future radar and future extras.
 - **One price, every room:** a purchase unlocks up to 5 screens in the home (kitchen, bedroom, Grandma's room). No per-device costs, so this is pure goodwill.
 - **Gifts:**
   - *Buy as a gift:* the buyer pays on their phone and gets a gift code instead of unlocking their own device.
