@@ -49,6 +49,7 @@ Also: `?season=fall` (etc.) previews a season, `?radar=rainviewer` switches to t
 | `js/alerts.js` | NWS weather alerts, banner, storm radar |
 | `js/night.js` | Night mode |
 | `js/wake.js` | Keep the screen on |
+| `js/update.js` | Automatic updates: checks every 30 minutes and reloads quietly when a newer version is out |
 | `js/keep.js` + `js/media.mp3` | Keeps the Echo Show's Silk browser open (based on [Keep Silk Open](https://gitlab.com/DaGammla/keep-silk-open) by DaGammla, MIT) |
 | `js/vendor/qrcode.js` | QR codes (qrcode-generator, MIT) |
 | `setup/index.html` | Setup guide (skypanel.net/setup) |
@@ -60,6 +61,8 @@ Also: `?season=fall` (etc.) previews a season, `?radar=rainviewer` switches to t
 ## Releasing a change
 
 Every time a CSS or JS file changes, bump the `?v=` number on **all** the links in `index.html` and both "Version" labels. Devices then download the new files instead of using old saved copies.
+
+The "Version" label is also how screens that are already running find out about an update (`js/update.js`), so always raise it for a release.
 
 ## Data sources
 
