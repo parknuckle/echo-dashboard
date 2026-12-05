@@ -687,7 +687,10 @@ function loadRadar() {
             return;
         }
 
-        radarFrame.src = base + "?embed=1&lat=" + lat + "&lon=" + lon + "&zoom=" + zoom;
+        // In Classic the NOW box covers the bottom-left corner,
+        // so the radar's time label goes top right there.
+        const timeCorner = radarFrame.id === "radarFrame" ? "&time=tr" : "";
+        radarFrame.src = base + "?embed=1&lat=" + lat + "&lon=" + lon + "&zoom=" + zoom + timeCorner;
         radarFrame.dataset.source = "noaa";
         radarFrame.dataset.where = where;
         return;
