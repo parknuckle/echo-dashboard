@@ -999,6 +999,13 @@ function showToggle(btn) {
 // Show the saved choices (called once settings are loaded and
 // whenever Settings opens).
 function syncSettingsControls() {
+    drawHelpQr();
+    const wake = document.getElementById("wake-status");
+    if (wake) {
+        wake.textContent = !("wakeLock" in navigator) ? "Not supported (see setup)"
+            : window.SkyWake && window.SkyWake.isOn() ? "On"
+            : "Not allowed here (see setup)";
+    }
     document.querySelectorAll(".toggle-btn").forEach(showToggle);
     const start = document.getElementById("night-start");
     const end = document.getElementById("night-end");
@@ -1034,6 +1041,22 @@ document.querySelectorAll(".toggle-btn").forEach(btn => {
         if (window.SkyNight) window.SkyNight.tick();
     });
 });
+
+// Settings → Setup Help: QR code to skypanel.net/setup, drawn
+// the first time Settings opens.
+function drawHelpQr() {
+    const box = document.getElementById("help-qr");
+    if (!box || box.dataset.drawn || typeof qrcode !== "function") return;
+    try {
+        const qr = qrcode(0, "M");
+        qr.addData("https://skypanel.net/setup");
+        qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 6, scalable: true });
+        box.dataset.drawn = "1";
+    } catch (err) {
+        console.log("Help QR code failed:", err);
+    }
+}
 
 // Radar layout: small clock / temperature / location panel.
 function updateRadarOverlayClock() {

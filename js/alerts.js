@@ -9,7 +9,8 @@
    NWS alerts are free for any use (public domain), US only.
 
    Testing: add ?alerts=test to the address to show sample
-   alerts (a Tornado Warning and a Winter Weather Advisory).
+   alerts (a Tornado Warning and a Winter Weather Advisory) for
+   5 minutes.
    ========================================================== */
 (function () {
 
@@ -43,7 +44,12 @@
     let checking = false;
     let lastKey = "";
 
-    const testMode = /[?&]alerts=test/.test(location.search);
+    // Test mode lasts 5 minutes, and the address is cleaned right
+    // away so the browser never reopens or autocompletes the
+    // test page later.
+    const TEST_MS = 5 * 60 * 1000;
+    const testStarted = /[?&]alerts=test/.test((window.SKYPANEL_ORIGINAL_SEARCH || location.search)) ? Date.now() : 0;
+    const inTest = () => testStarted && Date.now() - testStarted < TEST_MS;
 
     // ------------------------------------------------------
     // Kind of alert: decides the color and the order.
@@ -125,8 +131,10 @@
                 return;
             }
 
-            if (testMode) {
+            if (inTest()) {
                 setAlerts(sampleAlerts());
+                // Come back when the test ends.
+                nextCheckAt = testStarted + TEST_MS;
                 return;
             }
 

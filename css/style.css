@@ -1589,3 +1589,39 @@ body.night-on .alert-banner {
     left: 50%;
     max-width: 70vw;
 }
+
+/* ==========================================================
+   SETTINGS: SETUP HELP
+   ========================================================== */
+.help-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.help-qr {
+    flex: none;
+    width: 110px;
+    height: 110px;
+    padding: 4px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.help-qr svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.help-text {
+    font-size: 17px;
+    line-height: 1.4;
+    color: #d5dce5;
+}
+
+.help-url {
+    margin-top: 6px;
+    font-weight: 700;
+    color: #8cc4ff;
+}
