@@ -1000,6 +1000,12 @@ function showToggle(btn) {
 // whenever Settings opens).
 function syncSettingsControls() {
     drawHelpQr();
+    const wake = document.getElementById("wake-status");
+    if (wake) {
+        wake.textContent = !("wakeLock" in navigator) ? "Not supported (see setup)"
+            : window.SkyWake && window.SkyWake.isOn() ? "On"
+            : "Not allowed here (see setup)";
+    }
     document.querySelectorAll(".toggle-btn").forEach(showToggle);
     const start = document.getElementById("night-start");
     const end = document.getElementById("night-end");
