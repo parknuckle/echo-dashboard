@@ -1,44 +1,60 @@
 # SkyPanel
 
-An always-on weather dashboard that runs in the browser. It turns an Amazon Echo Show, an older tablet, or any spare screen into a dedicated weather display, with nothing to install.
+An always-on weather display that runs in the browser. It turns an old tablet, an Amazon Echo Show, or any spare screen into a dedicated weather station, with nothing to install.
 
-Live at **[skypanel.net](https://skypanel.net)**.
+*Making old screens useful again.*
+
+Live at **[skypanel.net](https://skypanel.net)** · Setup guide at **[skypanel.net/setup](https://skypanel.net/setup)**
 
 Originally built as *Echo Dashboard* for the Echo Show 8.
 
-## What it shows
+## Features
 
-- Large clock and date
-- Current conditions (NOW card)
-- Next 7 hours, alternating with the 7-day forecast
-- Animated radar for the chosen location
-- Wind, humidity, and sunrise
+- Large clock, current conditions, next 7 hours and 7-day forecast
+- Live NOAA radar (SkyPanel Radar, from the separate [Radar Lab](https://github.com/parknuckle/skypanel-radar-lab) build at radar.skypanel.net)
+- **Severe weather alerts** from the National Weather Service, as a colored banner on every layout; tap for the full alert
+- **Show Radar During Storms:** switches to the full-screen radar during tornado, severe thunderstorm, flood, winter storm and similar warnings, and back afterwards
+- **Night mode:** a dim clock with the temperature between chosen hours; tap to see the dashboard for a minute
+- **Keep screen on:** asks tablets to keep their screens on while SkyPanel shows
+- **Home-screen app:** can be added to a tablet's home screen and opens full screen
+- Allergy forecast link (QR code to Pollen.com) and UV index on the Seasonal layout
 
 ## Layouts
 
 Choose in ⚙️ Settings → Layout:
 
-- **Classic**: clock, hourly/7-day strip, large radar, current conditions
-- **Seasonal**: Right Now, Seasonal Conditions, Details, Next 7 Hours and 7 Day Forecast, with colors and highlights that follow the season (Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov fall). Add `?season=fall` (etc.) to the address to preview a season. Background photos can go in `assets/seasons/` (see `--s-photo` in `css/style.css`).
+- **Classic:** clock, hourly / 7-day strip, radar window, current conditions
+- **Seasonal:** frosted panels over a seasonal photo (winter, spring, summer, fall), with a season-specific highlight (frost risk, rain chance, heat index, wind chill)
+- **Radar:** full-screen radar with a small clock / temperature / location panel
 
-## Setup
+## Testing addresses
 
-Open the page, enter a ZIP code or tap **Use My Current Location**, and press **Continue**. The location is saved on the device. Change it any time from the ⚙️ Settings gear.
+These last 5 minutes and are removed from the address bar at once, so they never stick:
 
-On an Echo Show, say *"Alexa, open Silk"*, go to skypanel.net, and tap the screen once to go fullscreen.
+- `?alerts=test`: sample Tornado Warning and Winter Weather Advisory
+- `?night=1`: preview night mode
+
+Also: `?season=fall` (etc.) previews a season, `?radar=rainviewer` switches to the old radar, `?weather=open-meteo` switches the weather source.
 
 ## Project layout
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page structure |
-| `css/style.css` | Styling (dark frosted-glass design) |
-| `js/config.js` | Default location (Corning, NY) |
+| `css/style.css` | Styling |
+| `js/config.js` | Defaults (Corning, NY), weather and radar sources |
 | `js/app.js` | Settings, location, layouts, weather, radar, clock, fullscreen |
-| `js/weather.js` | Weather sources (NWS, Open-Meteo) and EPA UV, one shared data format |
+| `js/weather.js` | Weather (NWS, Open-Meteo) and EPA UV, one shared data format |
 | `js/seasonal.js` | Seasonal layout |
+| `js/alerts.js` | NWS weather alerts, banner, storm radar |
+| `js/night.js` | Night mode |
+| `js/wake.js` | Keep the screen on |
 | `js/keep.js` + `js/media.mp3` | Keeps the Echo Show's Silk browser open (based on [Keep Silk Open](https://gitlab.com/DaGammla/keep-silk-open) by DaGammla, MIT) |
-| `assets/skypanel-logo.png` | Logo |
+| `js/vendor/qrcode.js` | QR codes (qrcode-generator, MIT) |
+| `setup/index.html` | Setup guide (skypanel.net/setup) |
+| `manifest.webmanifest`, `assets/icons/` | Home-screen app and icons |
+| `assets/seasons/` | Seasonal background photos |
+| `lab/` | Diagnostic pages (`lab/echo-check.html`) |
 | `CNAME` | Custom domain for GitHub Pages |
 
 ## Releasing a change
@@ -47,10 +63,41 @@ Every time a CSS or JS file changes, bump the `?v=` number on **all** the links 
 
 ## Data sources
 
-- Weather: [National Weather Service](https://www.weather.gov/documentation/services-web-api) (default, US only) or [Open-Meteo](https://open-meteo.com) (non-commercial free tier), chosen in `js/config.js`
-- Radar: [RainViewer](https://www.rainviewer.com)
+All free for commercial use unless noted.
+
+- Weather and alerts: [National Weather Service](https://www.weather.gov/documentation/services-web-api) (US only). Open-Meteo remains available but its free tier is non-commercial.
+- Radar: NOAA MRMS through SkyPanel Radar; map by [OpenFreeMap](https://openfreemap.org) / OpenStreetMap
+- UV index: [EPA Envirofacts](https://www.epa.gov/enviro/web-services)
 - ZIP lookup: [Zippopotam.us](https://zippopotam.us)
 - Approximate location: [BigDataCloud](https://www.bigdatacloud.com)
-- UV index: [EPA Envirofacts](https://www.epa.gov/enviro/web-services) (with the National Weather Service)
+- Allergy forecast: link to [Pollen.com](https://www.pollen.com)
+
+## Roadmap
+
+**Next**
+1. Test on old tablets (Fire, iPad, Android) and fix what turns up: older browsers, portrait screens, a fallback radar for devices that can't run the map.
+2. Holiday themes (Christmas, Halloween, Fourth of July and more), swapped in by date.
+3. Auto-rotate between layouts.
+
+**Paid version (planned, built after tablet testing)**
+
+- **Free trial:** everything free for 14–30 days on each device. No sign-up, no card.
+- **After the trial, free forever:** Classic layout and weather alerts (alerts stay free for safety), with gentle reminders:
+  - a small "SkyPanel Free" tag in a corner (tap for the unlock code)
+  - a friendly unlock card about once an hour for ~15 seconds, closable
+  - locked extras shown with a lock icon in Settings
+- **SkyPanel Plus, one-time $4.99:** Seasonal, Radar layout, night mode, holiday themes and future extras. Covers a few devices per household.
+- **Unlock flow:** the device shows a QR code and short code; the buyer pays on their phone; the device unlocks itself. No license key typing on an Echo.
+- **Behind the scenes:**
+  - a small Cloudflare Worker (free plan) records purchases and unlocks devices
+  - a payment company that handles sales tax (Paddle, Polar or Creem; Lemon Squeezy is shutting down)
+  - the code moves to a private repo with Cloudflare hosting before charging
+- **Needed from the owner:** Cloudflare account, payment company account, Terms / Privacy / Refund pages (drafted, then reviewed by someone qualified).
+
+**Later ideas:** air quality (AirNow, needs a free key and the Worker), estimated allergy risk.
+
+## License
+
+All rights reserved; see [LICENSE](LICENSE). Third-party parts keep their own licenses, listed there.
 
 Created by ParkKnuckle.
